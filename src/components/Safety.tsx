@@ -1,45 +1,40 @@
-import { GitBranch, Hand, Rocket, TriangleAlert } from "lucide-react";
-import Reveal, { Eyebrow } from "./Reveal";
+import Reveal from "./Reveal";
 import { doc } from "../lib";
 
-const rows = [
-  { icon: Hand, title: "It asks first", text: "When you're the one asking, it checks with you before it writes a file or runs a command.", state: "Default", tone: "ok" },
-  { icon: GitBranch, title: "Drive works apart", text: "Drive's runs don't ask, but they work in a separate git worktree, never your checkout.", state: "Always", tone: "ok" },
-  { icon: Rocket, title: "You publish", text: "Pushing, opening pull requests, releases and publishing still need your OK.", state: "Always", tone: "ok" },
-  { icon: TriangleAlert, title: "Runs as you", text: "Commands run as your user, not in a sandbox. Worth knowing before you give it a big job.", state: "Know this", tone: "amber" },
+const rules = [
+  ["Asks first", "When you’re asking, it checks with you before it writes a file or runs a command.", "ok"],
+  ["Works apart", "Background runs work in a separate git worktree, never your checkout.", "ok"],
+  ["You publish", "Pushing, pull requests, releases and publishing always need your OK.", "ok"],
+  ["Runs as you", "Commands run as your user, not in a sandbox. Know this before a big job.", "amber"],
 ] as const;
 
 export default function Safety() {
   return (
-    <section id="safety" className="mx-auto max-w-4xl scroll-mt-24 px-6 py-28">
-      <Reveal className="text-center">
-        <Eyebrow>A note on safety</Eyebrow>
-        <h2 className="text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Plain about what it can do.</h2>
-      </Reveal>
-      <Reveal delay={0.1}>
-        <div className="mt-12 divide-y divide-white/8 overflow-hidden rounded-2xl border border-white/10 bg-panel/70">
-          {rows.map(({ icon: Icon, title, text, state, tone }) => (
-            <div key={title} className="flex items-center gap-5 px-6 py-5 transition-colors hover:bg-white/[0.02]">
-              <Icon size={18} className={tone === "amber" ? "text-amber" : "text-acc"} />
-              <div className="min-w-0 flex-1">
-                <div className="font-medium">{title}</div>
-                <div className="mt-0.5 text-sm text-ink/55">{text}</div>
+    <section id="safety" className="scroll-mt-12 border-t border-white/8">
+      <div className="mx-auto grid max-w-[1200px] gap-12 px-6 py-32 lg:grid-cols-[5fr_7fr]">
+        <Reveal>
+          <p className="font-mono text-xs text-ring">A note on safety</p>
+          <h2 className="mt-5 max-w-[12ch] text-[clamp(2rem,3.6vw,3rem)] leading-[1.05] font-semibold tracking-[-0.03em]">
+            Plain about what it can do.
+          </h2>
+          <a href={doc("SECURITY.md")} className="mt-8 inline-block font-mono text-xs text-acc hover:underline">
+            Security details →
+          </a>
+        </Reveal>
+        <Reveal delay={0.08}>
+          <dl className="grid gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10 sm:grid-cols-2">
+            {rules.map(([title, text, tone]) => (
+              <div key={title} className="bg-space p-6">
+                <dt className="flex items-center gap-2 font-medium">
+                  <span className={`h-1.5 w-1.5 rounded-full ${tone === "amber" ? "bg-amber" : "bg-ok"}`} />
+                  {title}
+                </dt>
+                <dd className="mt-2 text-sm leading-relaxed text-ink/55">{text}</dd>
               </div>
-              <span
-                className={`hidden flex-none items-center gap-1.5 text-xs sm:flex ${tone === "amber" ? "text-amber" : "text-ok"}`}
-              >
-                <span className={`h-1.5 w-1.5 rounded-full ${tone === "amber" ? "bg-amber" : "bg-ok"}`} />
-                {state}
-              </span>
-            </div>
-          ))}
-        </div>
-      </Reveal>
-      <Reveal delay={0.15} className="mt-6 text-center">
-        <a href={doc("SECURITY.md")} className="text-sm text-acc hover:underline">
-          Security details →
-        </a>
-      </Reveal>
+            ))}
+          </dl>
+        </Reveal>
+      </div>
     </section>
   );
 }

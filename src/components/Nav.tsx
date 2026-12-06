@@ -1,60 +1,38 @@
-import { useEffect, useState } from "react";
-import { Star } from "lucide-react";
-import GithubIcon from "./GithubIcon";
 import Logo from "./Logo";
-import { REPO, doc, type RepoInfo } from "../lib";
-
-const links = [
-  ["Ask", "#ask"],
-  ["Features", "#features"],
-  ["Drive", "#drive"],
-  ["Safety", "#safety"],
-  ["Docs", doc("docs/README.md")],
-] as const;
+import GithubIcon from "./GithubIcon";
+import { REPO, RELEASES, doc, type RepoInfo } from "../lib";
 
 export default function Nav({ info }: { info: RepoInfo }) {
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const on = () => setScrolled(scrollY > 12);
-    on();
-    addEventListener("scroll", on, { passive: true });
-    return () => removeEventListener("scroll", on);
-  }, []);
-
   return (
-    <header
-      className={`fixed inset-x-0 top-0 z-50 transition-[background,border-color,backdrop-filter] duration-200 ${
-        scrolled ? "border-b border-white/8 bg-space/70 backdrop-blur-xl" : "border-b border-transparent"
-      }`}
-    >
-      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-        <a href="#top" className="flex items-center gap-2.5 font-semibold tracking-tight" aria-label="Demesne home">
-          <Logo size={22} />
-          <span className="text-[17px]">Demesne</span>
-          <span className="hidden rounded-full border border-white/10 px-2 py-0.5 text-[11px] font-normal text-lav/80 sm:inline">
-            Milky Way
-          </span>
+    <header className="absolute inset-x-0 top-0 z-40">
+      <nav className="mx-auto flex h-20 max-w-[1200px] items-center gap-8 px-6 text-sm">
+        <a href="#top" className="flex items-center gap-2" aria-label="Demesne home">
+          <Logo size={20} />
+          <span className="text-[17px] font-semibold tracking-tight">Demesne</span>
         </a>
-        <div className="hidden items-center gap-7 text-sm text-ink/65 md:flex">
-          {links.map(([label, href]) => (
-            <a key={label} href={href} className="transition-colors hover:text-ink">
-              {label}
-            </a>
-          ))}
+        <div className="hidden items-center gap-6 text-ink/60 md:flex">
+          <a className="transition-colors hover:text-ink" href="#turn">How it works</a>
+          <a className="transition-colors hover:text-ink" href="#models">Models</a>
+          <a className="transition-colors hover:text-ink" href="#safety">Safety</a>
+          <a className="transition-colors hover:text-ink" href={doc("docs/README.md")}>Docs</a>
+          <a className="transition-colors hover:text-ink" href={doc("CHANGELOG.md")}>Changelog</a>
         </div>
-        <a
-          href={REPO}
-          className="group flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-sm transition-colors hover:border-white/25 hover:bg-white/[0.06]"
-        >
-          <GithubIcon size={15} />
-          <span>GitHub</span>
-          {!!info.stars && (
-            <span className="flex items-center gap-1 border-l border-white/10 pl-2 text-ink/60 group-hover:text-ink">
-              <Star size={12} className="fill-amber text-amber" />
-              {info.stars}
-            </span>
-          )}
-        </a>
+        <div className="ml-auto flex items-center gap-2">
+          <a
+            href={REPO}
+            aria-label="Demesne on GitHub"
+            className="flex h-9 items-center gap-2 rounded-md px-3 text-ink/70 transition-colors hover:bg-white/5 hover:text-ink"
+          >
+            <GithubIcon size={16} />
+            {!!info.stars && <span className="font-mono text-xs">{info.stars}</span>}
+          </a>
+          <a
+            href={RELEASES}
+            className="flex h-9 items-center rounded-md bg-ink px-4 font-medium text-space transition-colors hover:bg-white"
+          >
+            Download
+          </a>
+        </div>
       </nav>
     </header>
   );

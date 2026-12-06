@@ -1,38 +1,60 @@
-import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { useCopy } from "../lib";
+import { useCopy, RELEASES } from "../lib";
 
-export default function InstallCommand({ cmd, className = "" }: { cmd: string; className?: string }) {
+const ways = [
+  {
+    key: "curl",
+    label: "curl",
+    cmd: "curl -fsSL https://raw.githubusercontent.com/shingi-michael/demesne-cli/main/install.sh | sh",
+  },
+  {
+    key: "gh",
+    label: "GitHub CLI",
+    cmd: "gh api repos/shingi-michael/demesne-cli/contents/install.sh -H 'Accept: application/vnd.github.raw' | sh",
+  },
+] as const;
+
+/** Install box in the app's own language: mono, hairline, one row of tabs. */
+export default function InstallCommand({ className = "" }: { className?: string }) {
+  const [i, setI] = useState(0);
+  const { cmd } = ways[i];
   const { copied, copy } = useCopy(cmd);
+
   return (
-    <div
-      className={`group flex items-center gap-3 rounded-xl border border-white/10 bg-panel/80 py-2 pr-2 pl-4 font-mono text-[13px] text-lav shadow-[0_0_0_1px_rgba(169,196,255,0.03),0_20px_40px_-20px_rgba(0,0,0,0.8)] backdrop-blur ${className}`}
-    >
-      <span className="text-acc select-none">$</span>
-      <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap [scrollbar-width:none]">{cmd}</code>
-      <button
-        onClick={copy}
-        aria-label={copied ? "Copied" : "Copy install command"}
-        className={`relative flex h-8 w-20 flex-none items-center justify-center gap-1.5 overflow-hidden rounded-lg border font-sans text-xs transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc active:scale-95 ${
-          copied
-            ? "border-ok/40 bg-ok/15 text-ok"
-            : "border-acc/30 bg-acc/10 text-acc hover:bg-acc/20"
-        }`}
-      >
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span
-            key={copied ? "y" : "n"}
-            initial={{ y: 14, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -14, opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            className="flex items-center gap-1.5"
+    <div className={`overflow-hidden rounded-lg border border-white/12 bg-panel/90 font-mono text-[13px] ${className}`}>
+      <div className="flex items-center border-b border-white/8 text-xs" role="tablist" aria-label="Install with">
+        {ways.map((w, n) => (
+          <button
+            key={w.key}
+            role="tab"
+            aria-selected={n === i}
+            onClick={() => setI(n)}
+            className={`relative px-4 py-2.5 transition-colors ${
+              n === i ? "text-ink" : "text-ink/45 hover:text-ink/75"
+            }`}
           >
-            {copied ? <Check size={13} /> : <Copy size={13} />}
-            {copied ? "Copied" : "Copy"}
-          </motion.span>
-        </AnimatePresence>
-      </button>
+            {w.label}
+            {n === i && <span className="absolute inset-x-4 -bottom-px h-px bg-acc" />}
+          </button>
+        ))}
+        <a href={RELEASES} className="ml-auto px-4 py-2.5 text-ink/45 transition-colors hover:text-ink/80">
+          .dmg / .AppImage ↗
+        </a>
+      </div>
+      <div className="flex items-center gap-3 py-3 pr-2 pl-4">
+        <span className="text-acc select-none">$</span>
+        <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap text-lav [scrollbar-width:none]">{cmd}</code>
+        <button
+          onClick={copy}
+          aria-label={copied ? "Copied" : "Copy install command"}
+          className={`flex h-8 w-8 flex-none items-center justify-center rounded-md transition-colors ${
+            copied ? "text-ok" : "text-ink/50 hover:bg-white/6 hover:text-ink"
+          }`}
+        >
+          {copied ? <Check size={15} /> : <Copy size={15} />}
+        </button>
+      </div>
     </div>
   );
 }
