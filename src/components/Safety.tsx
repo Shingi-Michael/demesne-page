@@ -1,39 +1,77 @@
-import Reveal from "./Reveal";
-import { doc } from "../lib";
+import { motion } from "motion/react";
+import { ArrowRight, ArrowUp, Check, GitBranch, TriangleAlert, type LucideIcon } from "lucide-react";
+import { SectionHead } from "./Reveal";
+import { doc, spot } from "../lib";
 
-const rules = [
-  ["Asks first", "When you’re asking, it checks with you before it writes a file or runs a command.", "ok"],
-  ["Works apart", "Background runs work in a separate git worktree, never your checkout.", "ok"],
-  ["You publish", "Pushing, pull requests, releases and publishing always need your OK.", "ok"],
-  ["Runs as you", "Commands run as your user, not in a sandbox. Know this before a big job.", "amber"],
-] as const;
+const ease = [0.2, 0.7, 0.2, 1] as const;
+
+const rules: { icon: LucideIcon; title: string; text: string; warn?: boolean }[] = [
+  {
+    icon: Check,
+    title: "Asks first",
+    text: "When you’re asking, it checks with you before it writes a file or runs a command.",
+  },
+  {
+    icon: GitBranch,
+    title: "Works apart",
+    text: "Background runs work in a separate git worktree, never your checkout.",
+  },
+  {
+    icon: ArrowUp,
+    title: "You publish",
+    text: "Pushing, pull requests, releases and publishing always need your OK.",
+  },
+  {
+    icon: TriangleAlert,
+    title: "Runs as you",
+    text: "Commands run as your user, not in a sandbox. Know this before a big job.",
+    warn: true,
+  },
+];
 
 export default function Safety() {
   return (
-    <section id="safety" className="scroll-mt-12 border-t border-white/8">
-      <div className="mx-auto grid max-w-[1200px] gap-12 px-6 py-32 lg:grid-cols-[5fr_7fr]">
-        <Reveal>
-          <p className="font-mono text-xs text-ring">A note on safety</p>
-          <h2 className="mt-5 max-w-[12ch] text-[clamp(2rem,3.6vw,3rem)] leading-[1.05] font-semibold tracking-[-0.03em]">
-            Plain about what it can do.
-          </h2>
-          <a href={doc("SECURITY.md")} className="mt-8 inline-block font-mono text-xs text-acc hover:underline">
-            Security details →
+    <section id="safety" className="relative scroll-mt-10">
+      <div aria-hidden className="rule absolute inset-x-0 top-0" />
+      <div className="mx-auto max-w-[1120px] px-4 py-32 sm:px-6">
+        <SectionHead eyebrow="A note on safety">
+          <span className="serif">Plain</span> about what it can do.
+        </SectionHead>
+
+        <div className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {rules.map(({ icon: Icon, title, text, warn }, n) => (
+            <motion.div
+              key={title}
+              onMouseMove={spot}
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.6, delay: n * 0.08, ease }}
+              className={`card spot p-7 ${warn ? "warn" : ""}`}
+            >
+              <motion.span
+                initial={{ scale: 0.4, opacity: 0 }}
+                whileInView={{ scale: 1, opacity: 1 }}
+                viewport={{ once: true }}
+                transition={{ type: "spring", stiffness: 320, damping: 18, delay: 0.25 + n * 0.08 }}
+                className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                  warn ? "bg-amber/[0.14] text-amber" : "bg-ok/[0.12] text-ok"
+                }`}
+              >
+                <Icon size={20} strokeWidth={2} />
+              </motion.span>
+              <h3 className="mt-5 text-[19px] font-semibold tracking-[-0.015em]">{title}</h3>
+              <p className={`mt-2 text-[15px] leading-relaxed ${warn ? "text-[#c9ccd4]" : "text-mute"}`}>{text}</p>
+            </motion.div>
+          ))}
+        </div>
+
+        <p className="mt-8 text-center text-sm">
+          <a href={doc("SECURITY.md")} className="group inline-flex items-center gap-1.5 text-acc hover:text-white">
+            Security details
+            <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
           </a>
-        </Reveal>
-        <Reveal delay={0.08}>
-          <dl className="grid gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10 sm:grid-cols-2">
-            {rules.map(([title, text, tone]) => (
-              <div key={title} className="bg-space p-6">
-                <dt className="flex items-center gap-2 font-medium">
-                  <span className={`h-1.5 w-1.5 rounded-full ${tone === "amber" ? "bg-amber" : "bg-ok"}`} />
-                  {title}
-                </dt>
-                <dd className="mt-2 text-sm leading-relaxed text-ink/55">{text}</dd>
-              </div>
-            ))}
-          </dl>
-        </Reveal>
+        </p>
       </div>
     </section>
   );

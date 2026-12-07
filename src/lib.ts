@@ -61,3 +61,26 @@ export function useCopy(text: string) {
   };
   return { copied, copy };
 }
+
+/** The reader's platform, for the download button's label. Empty until mounted. */
+export function usePlatform(): "macOS" | "Linux" | "" {
+  const [os, setOs] = useState<"macOS" | "Linux" | "">("");
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    if (/Mac/i.test(ua) && !/iPhone|iPad/i.test(ua)) setOs("macOS");
+    else if (/Linux/i.test(ua) && !/Android/i.test(ua)) setOs("Linux");
+  }, []);
+  return os;
+}
+
+/** True once the page has scrolled past `y` pixels. */
+export function useScrolled(y = 24) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const f = () => setOn(window.scrollY > y);
+    f();
+    window.addEventListener("scroll", f, { passive: true });
+    return () => window.removeEventListener("scroll", f);
+  }, [y]);
+  return on;
+}
