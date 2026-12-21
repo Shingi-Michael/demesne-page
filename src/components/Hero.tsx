@@ -1,8 +1,7 @@
 import { motion } from "motion/react";
 import { Download } from "lucide-react";
 import InstallCommand from "./InstallCommand";
-import Shot from "./Shot";
-import { asset, RELEASES, usePlatform, type RepoInfo } from "../lib";
+import { RELEASES, usePlatform, type RepoInfo } from "../lib";
 
 const ease = [0.25, 0.1, 0.25, 1] as const;
 
@@ -69,25 +68,7 @@ export default function Hero({ info }: { info: RepoInfo }) {
           </motion.div>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.3, ease }}
-          className="mt-16"
-        >
-          <Shot>
-            <img
-              src={asset("demesne-drive.webp")}
-              alt="Demesne at work: the edit’s diff open in place, the check passed, the answer with its receipt line, and Drive suggesting what to do next"
-              width={2560}
-              height={1600}
-              fetchPriority="high"
-              className="block h-auto w-full"
-            />
-          </Shot>
-        </motion.div>
-
-        <dl className="mt-14 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-white/8 bg-white/8 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="mt-16 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-white/8 bg-white/8 sm:grid-cols-2 lg:grid-cols-4">
           {facts.map(([t, s]) => (
             <div key={t} className="bg-space p-5">
               <dt className="text-[15px] font-medium text-ink">{t}</dt>

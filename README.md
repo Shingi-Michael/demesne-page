@@ -11,10 +11,7 @@ stars and the planet's horizon in the closing section are CSS. When the app's lo
 
 | Page asset | Source in `demesne-cli/docs/assets` |
 | --- | --- |
-| `demesne-drive.webp` | `demesne-drive.png` (the hero) |
 | `demesne-ask.webp` | `demesne-ask.png` (the tour's highlight boxes in `HowItWorks.tsx` are percentages of this picture) |
-| `demesne-settings.webp` | `demesne-settings.png` |
-| `demesne-drive-sheet.webp` | `demesne-drive.png`, cropped to the Drive sheet |
 
 ```sh
 npm install

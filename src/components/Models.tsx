@@ -2,8 +2,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import Reveal, { Eyebrow } from "./Reveal";
-import Shot from "./Shot";
-import { asset, doc } from "../lib";
+import { doc } from "../lib";
 
 const ease = [0.2, 0.7, 0.2, 1] as const;
 
@@ -102,26 +101,7 @@ export default function Models() {
           })}
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.9, ease }}
-          className="mt-12"
-        >
-          <Shot glow={false}>
-            <img
-              src={asset("demesne-settings.webp")}
-              alt="Demesne’s Settings overview, read as one sentence: the model, what it asks about, when Drive starts"
-              width={2560}
-              height={1600}
-              loading="lazy"
-              className="block h-auto w-full"
-            />
-          </Shot>
-        </motion.div>
-        <p className="mt-4 text-center font-mono text-xs text-dim">Settings › Overview, in the real app</p>
-        <p className="mt-7 text-center text-sm">
+        <p className="mt-10 text-center text-sm">
           <a
             href={doc("docs/authentication.md")}
             className="group inline-flex items-center gap-1.5 text-acc hover:text-white"

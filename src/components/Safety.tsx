@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { ArrowRight, ArrowUp, Check, GitBranch, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUp, Check, TriangleAlert, type LucideIcon } from "lucide-react";
 import { SectionHead } from "./Reveal";
 import { doc } from "../lib";
 
@@ -10,11 +10,6 @@ const rules: { icon: LucideIcon; title: string; text: string; warn?: boolean }[]
     icon: Check,
     title: "Asks first",
     text: "When you’re asking, it checks with you before it writes a file or runs a command.",
-  },
-  {
-    icon: GitBranch,
-    title: "Works apart",
-    text: "Background runs work in a separate git worktree, never your checkout.",
   },
   {
     icon: ArrowUp,
@@ -38,7 +33,7 @@ export default function Safety() {
           Plain about what it can do.
         </SectionHead>
 
-        <div className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-16 grid gap-4 md:grid-cols-3">
           {rules.map(({ icon: Icon, title, text, warn }, n) => (
             <motion.div
               key={title}

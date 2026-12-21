@@ -7,7 +7,7 @@ import { REPO, RELEASES, doc, useScrolled, type RepoInfo } from "../lib";
 
 const links = [
   { id: "turn", label: "How it works" },
-  { id: "away", label: "While you’re away" },
+  { id: "more", label: "More" },
   { id: "models", label: "Models" },
   { id: "safety", label: "Safety" },
 ];

@@ -108,7 +108,7 @@ export default function HowItWorks() {
   };
 
   return (
-    <section id="turn" className="mx-auto max-w-[1200px] scroll-mt-10 px-4 pt-36 pb-32 sm:px-6">
+    <section id="turn" className="mx-auto max-w-[1200px] scroll-mt-10 px-4 pt-28 pb-32 sm:px-6">
       <SectionHead
         eyebrow="How a turn works"
         lead="No mystery between your words and your files. Every step is on the page, in order, and you can step back through it."
@@ -187,7 +187,7 @@ export default function HowItWorks() {
                   alt="A finished turn in Demesne: the request, the edit’s diff open in place, the check passed, the answer and one receipt line"
                   width={2560}
                   height={1600}
-                  loading="lazy"
+                  fetchPriority="high"
                   className="block h-full w-full"
                 />
                 {/* The spotlight: a lit box whose shadow dims everything around it */}
