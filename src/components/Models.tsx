@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import Reveal, { Eyebrow } from "./Reveal";
 import Shot from "./Shot";
-import { asset, doc, spot } from "../lib";
+import { asset, doc } from "../lib";
 
 const ease = [0.2, 0.7, 0.2, 1] as const;
 
@@ -44,7 +44,7 @@ export default function Models() {
         {/* The settings sentence, the way the app's own Settings page reads */}
         <Reveal className="flex flex-col items-center text-center">
           <Eyebrow>Your model, your rules</Eyebrow>
-          <h2 className="mt-6 max-w-[900px] text-[clamp(1.75rem,4vw,3.4rem)] leading-[1.25] font-semibold tracking-[-0.04em] text-[#7d8696]">
+          <h2 className="mt-6 max-w-[900px] text-[clamp(1.6rem,3.4vw,2.75rem)] leading-[1.3] font-semibold tracking-[-0.035em] text-[#7d8696]">
             Answers come from{" "}
             <span className="whitespace-nowrap">
               <Swap
@@ -78,26 +78,24 @@ export default function Models() {
               <motion.button
                 key={x.key}
                 onClick={() => setS(n)}
-                onMouseMove={spot}
                 aria-pressed={on}
-                initial={{ opacity: 0, y: 24 }}
+                initial={{ opacity: 0, y: 12 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.3 }}
-                transition={{ duration: 0.6, delay: n * 0.08, ease }}
-                whileTap={{ scale: 0.985 }}
-                className="card spot flex flex-col items-stretch p-7 text-left"
+                transition={{ duration: 0.5, delay: n * 0.05, ease }}
+                className="card flex flex-col items-stretch p-6 text-left"
               >
                 {on && (
                   <motion.span
                     layoutId="source-on"
-                    transition={{ type: "spring", stiffness: 300, damping: 32 }}
-                    className="absolute -inset-px rounded-[20px] border border-acc/50 bg-gradient-to-b from-acc/[0.13] to-acc/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_20px_60px_-30px_rgba(169,196,255,0.5)]"
+                    transition={{ duration: 0.25, ease }}
+                    className="absolute -inset-px rounded-[10px] border border-white/30 bg-white/[0.04]"
                   />
                 )}
                 <span className={`relative font-mono text-xs transition-colors ${on ? "text-acc" : "text-dim"}`}>
                   {x.where}
                 </span>
-                <span className="relative mt-3.5 text-[22px] font-semibold tracking-[-0.02em]">{x.name}</span>
+                <span className="relative mt-3 text-lg font-semibold tracking-[-0.015em]">{x.name}</span>
                 <span className="relative mt-2.5 text-[15px] leading-relaxed text-mute">{x.line}</span>
               </motion.button>
             );
@@ -105,8 +103,8 @@ export default function Models() {
         </div>
 
         <motion.div
-          initial={{ opacity: 0, y: 50, scale: 0.96 }}
-          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
           transition={{ duration: 0.9, ease }}
           className="mt-12"
@@ -155,7 +153,7 @@ function Swap({
       onClick={onClick}
       aria-label={`${label}. Now: ${value}`}
       transition={{ duration: 0.3, ease }}
-      className={`relative inline-block overflow-clip border-b-[3px] align-baseline leading-[1.12] font-semibold text-white transition-colors [overflow-clip-margin:0.12em] ${
+      className={`relative inline-block overflow-clip border-b-2 align-baseline leading-[1.12] font-semibold text-white transition-colors [overflow-clip-margin:0.12em] ${
         tone === "acc" ? "border-acc hover:text-acc" : "border-warm hover:text-warm"
       }`}
     >
@@ -163,9 +161,9 @@ function Swap({
         <motion.span
           key={value}
           layout="position"
-          initial={{ y: "70%", opacity: 0, filter: "blur(6px)" }}
-          animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
-          exit={{ y: "-70%", opacity: 0, filter: "blur(6px)" }}
+          initial={{ y: "40%", opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: "-40%", opacity: 0 }}
           transition={{ duration: 0.3, ease }}
           className="inline-block"
         >

@@ -14,10 +14,10 @@ export default function Reveal({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 28, filter: "blur(6px)" }}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      initial={{ opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.7, delay, ease }}
+      transition={{ duration: 0.5, delay, ease }}
       className={className}
     >
       {children}
@@ -27,7 +27,7 @@ export default function Reveal({
 
 /** The small mono label above a section heading. */
 export function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="font-mono text-xs tracking-[0.14em] text-ring uppercase">{children}</p>;
+  return <p className="font-mono text-xs text-dim">{children}</p>;
 }
 
 /** A centered section heading: eyebrow, display line, optional lead. */
@@ -46,13 +46,13 @@ export function SectionHead({
     <Reveal className="flex flex-col items-center text-center">
       <Eyebrow>{eyebrow}</Eyebrow>
       <h2
-        className={`grad mt-5 pb-[0.08em] text-[clamp(2.1rem,4.4vw,3.75rem)] leading-[1.04] font-semibold tracking-[-0.04em] ${
+        className={`mt-4 text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.08] font-semibold tracking-[-0.035em] text-ink ${
           wide ? "max-w-[860px]" : "max-w-[820px]"
         }`}
       >
         {children}
       </h2>
-      {lead && <p className="mt-5 max-w-[540px] text-[17px] leading-relaxed text-mute">{lead}</p>}
+      {lead && <p className="mt-4 max-w-[560px] text-[17px] leading-relaxed text-mute">{lead}</p>}
     </Reveal>
   );
 }

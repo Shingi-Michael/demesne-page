@@ -5,7 +5,6 @@ export default function Sky({ fade, className = "" }: { fade: "down" | "up"; cla
     <div aria-hidden className={`pointer-events-none absolute inset-x-0 overflow-hidden ${mask} ${className}`}>
       <div className="stars absolute inset-0" />
       <div className="stars-b absolute inset-0" />
-      <span className="shooting top-[18%] left-[12%]" />
     </div>
   );
 }

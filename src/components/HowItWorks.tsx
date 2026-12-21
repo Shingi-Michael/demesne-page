@@ -113,7 +113,7 @@ export default function HowItWorks() {
         eyebrow="How a turn works"
         lead="No mystery between your words and your files. Every step is on the page, in order, and you can step back through it."
       >
-        Ask for a change. Watch it <span className="serif">read, edit and check.</span>
+        Ask for a change. Watch it read, edit and check.
       </SectionHead>
 
       <Reveal delay={0.1} className="mt-14">
@@ -135,17 +135,17 @@ export default function HowItWorks() {
                 tabIndex={on ? 0 : -1}
                 aria-label={`${s.n}. ${s.title}`}
                 onClick={() => pick(n)}
-                className={`relative min-h-[46px] flex-1 overflow-hidden rounded-full border px-2 text-[15px] font-medium transition-colors sm:flex-none sm:px-[18px] ${
+                className={`relative min-h-[42px] flex-1 overflow-hidden rounded-md border px-2 text-sm font-medium transition-colors sm:flex-none sm:px-[18px] ${
                   on
-                    ? "border-acc/50 text-ink"
+                    ? "border-white/25 text-ink"
                     : "border-white/10 text-mute hover:border-white/25 hover:text-ink"
                 }`}
               >
                 {on && (
                   <motion.span
                     layoutId="turn-tab"
-                    transition={{ type: "spring", stiffness: 380, damping: 34 }}
-                    className="absolute inset-0 rounded-full bg-acc/[0.14]"
+                    transition={{ duration: 0.25, ease }}
+                    className="absolute inset-0 rounded-md bg-white/[0.07]"
                   />
                 )}
                 {on && auto && (
@@ -153,7 +153,7 @@ export default function HowItWorks() {
                     key={i}
                     aria-hidden
                     onAnimationEnd={() => setI((v) => (v + 1) % steps.length)}
-                    className="tour-fill absolute inset-y-0 left-0 w-full origin-left bg-acc/[0.16]"
+                    className="tour-fill absolute inset-y-0 left-0 w-full origin-left bg-white/[0.06]"
                     style={{ animationDuration: `${DWELL}s`, animationPlayState: playing ? "running" : "paused" }}
                   />
                 )}
@@ -202,7 +202,7 @@ export default function HowItWorks() {
                     opacity: step.at[2] > 100 ? 0 : 1,
                   }}
                   transition={{ duration: 0.75, ease }}
-                  className="pointer-events-none absolute rounded-[10px] border-[1.5px] border-acc shadow-[0_0_0_3000px_rgba(5,6,10,0.62),0_0_36px_rgba(169,196,255,0.4)]"
+                  className="pointer-events-none absolute rounded-md border border-acc/80 shadow-[0_0_0_3000px_rgba(5,6,10,0.6)]"
                 />
               </motion.div>
 
@@ -214,12 +214,12 @@ export default function HowItWorks() {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={i}
-              initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               transition={{ duration: 0.28, ease }}
             >
-              <h3 className="text-2xl font-semibold tracking-[-0.02em]">{step.title}</h3>
+              <h3 className="text-xl font-semibold tracking-[-0.02em]">{step.title}</h3>
               <p className="mt-2.5 text-[17px] leading-relaxed text-mute">{step.text}</p>
             </motion.div>
           </AnimatePresence>

@@ -24,7 +24,7 @@ export default function InstallCommand({ className = "" }: { className?: string 
 
   return (
     <div
-      className={`overflow-hidden rounded-2xl border border-white/12 bg-[#0a0c12]/85 text-left font-mono text-[13px] backdrop-blur ${className}`}
+      className={`overflow-hidden rounded-lg border border-white/12 bg-[#0a0c12]/85 text-left font-mono text-[13px] backdrop-blur ${className}`}
     >
       <div className="flex items-center border-b border-white/8 text-xs" role="tablist" aria-label="Install with">
         {ways.map((w, n) => (
@@ -49,7 +49,7 @@ export default function InstallCommand({ className = "" }: { className?: string 
         <button
           onClick={copy}
           aria-label={copied ? "Copied" : "Copy install command"}
-          className={`relative flex h-10 w-10 flex-none items-center justify-center rounded-xl transition-colors ${
+          className={`relative flex h-10 w-10 flex-none items-center justify-center rounded-md transition-colors ${
             copied ? "bg-ok/10 text-ok" : "bg-white/6 text-ink hover:bg-white/12"
           }`}
         >

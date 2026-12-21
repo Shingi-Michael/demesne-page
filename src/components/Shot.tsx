@@ -15,13 +15,13 @@ export default function Shot({
 }) {
   return (
     <figure
-      className={`rounded-[15px] bg-gradient-to-b from-white/30 via-white/[0.06] to-white/[0.06] p-px ${
+      className={`rounded-[11px] bg-gradient-to-b from-white/20 via-white/[0.08] to-white/[0.08] p-px ${
         glow
-          ? "shadow-[0_60px_140px_-30px_rgba(0,0,0,0.9),0_0_90px_-10px_rgba(169,196,255,0.22)]"
+          ? "shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)]"
           : "shadow-[0_50px_120px_-30px_rgba(0,0,0,0.9)]"
       } ${className}`}
     >
-      <div className="relative overflow-hidden rounded-[14px] bg-[#0b0c11]">{children}</div>
+      <div className="relative overflow-hidden rounded-[10px] bg-[#0b0c11]">{children}</div>
     </figure>
   );
 }

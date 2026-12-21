@@ -7,11 +7,11 @@ Vite + React + TypeScript, Tailwind CSS 4 and Motion.
 
 Every picture of the app is a real capture from `demesne-cli/docs/assets` (2560×1600, saved
 as WebP into `public/assets`); the page never draws its own imitation of the interface. The
-sky, the stars and the planet's horizon are CSS. When the app's look changes, re-export:
+stars and the planet's horizon in the closing section are CSS. When the app's look changes, re-export:
 
 | Page asset | Source in `demesne-cli/docs/assets` |
 | --- | --- |
-| `demesne-home.webp` | `demesne-home.png` |
+| `demesne-drive.webp` | `demesne-drive.png` (the hero) |
 | `demesne-ask.webp` | `demesne-ask.png` (the tour's highlight boxes in `HowItWorks.tsx` are percentages of this picture) |
 | `demesne-settings.webp` | `demesne-settings.png` |
 | `demesne-drive-sheet.webp` | `demesne-drive.png`, cropped to the Drive sheet |

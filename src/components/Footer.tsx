@@ -16,12 +16,6 @@ const links: [string, string][] = [
   ["GitHub", REPO],
 ];
 
-const words: [string, boolean][] = [
-  ["What", false],
-  ["are", false],
-  ["we", false],
-  ["building?", true],
-];
 
 export default function Footer() {
   const os = usePlatform();
@@ -32,34 +26,28 @@ export default function Footer() {
       {/* Closing: the app's own question, over the planet's limb */}
       <section className="relative overflow-hidden">
         <div aria-hidden className="rule absolute inset-x-0 top-0" />
-        <Sky fade="up" className="top-0 h-[560px]" />
+        <Sky fade="up" className="top-0 h-[480px]" />
         <motion.div
           aria-hidden
-          initial={{ opacity: 0, y: 90 }}
+          initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 1.6, ease }}
+          transition={{ duration: 1, ease }}
           className="fade-sides absolute inset-0 overflow-hidden"
         >
           <div className="horizon top-[calc(100%-190px)]" />
         </motion.div>
 
-        <div className="relative mx-auto flex max-w-[1120px] flex-col items-center px-6 pt-36 pb-[300px] text-center">
-          <h2 className="text-[clamp(2.75rem,6.6vw,6rem)] leading-none font-semibold tracking-[-0.045em]">
-            {words.map(([w, serif], i) => (
-              <motion.span
-                key={w}
-                initial={{ opacity: 0, y: "0.4em", filter: "blur(12px)" }}
-                whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                viewport={{ once: true, amount: 0.8 }}
-                transition={{ duration: 0.8, delay: i * 0.09, ease }}
-                className={`grad inline-block pb-[0.1em] ${serif ? "serif" : ""}`}
-              >
-                {w}
-                {i < words.length - 1 ? " " : ""}
-              </motion.span>
-            ))}
-          </h2>
+        <div className="relative mx-auto flex max-w-[1120px] flex-col items-center px-6 pt-32 pb-[260px] text-center">
+          <motion.h2
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.8 }}
+            transition={{ duration: 0.5, ease }}
+            className="text-[clamp(2.4rem,5.4vw,4.5rem)] leading-none font-semibold tracking-[-0.04em] text-ink"
+          >
+            What are we building?
+          </motion.h2>
           <motion.p
             initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -78,17 +66,14 @@ export default function Footer() {
           >
             <motion.a
               href={RELEASES}
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.98 }}
-              className="inline-flex h-[52px] items-center gap-2.5 rounded-full bg-ink px-7 text-base font-semibold text-space shadow-[0_0_0_1px_rgba(255,255,255,0.3),0_10px_40px_-8px_rgba(169,196,255,0.55)] transition-colors hover:bg-white"
+              className="inline-flex h-11 items-center gap-2 rounded-md bg-ink px-5 text-[15px] font-medium text-space transition-colors hover:bg-white"
             >
               <Download size={18} strokeWidth={2.2} />
               {os ? `Download for ${os}` : "Download Demesne"}
             </motion.a>
             <motion.button
               onClick={copy}
-              whileTap={{ scale: 0.98 }}
-              className={`inline-flex h-[52px] items-center gap-2.5 rounded-full border px-6 font-mono text-[13px] backdrop-blur transition-colors ${
+              className={`inline-flex h-11 items-center gap-2 rounded-md border px-5 font-mono text-[13px] backdrop-blur transition-colors ${
                 copied
                   ? "border-ok/40 bg-ok/10 text-ok"
                   : "border-white/18 bg-[#0a0c12]/70 text-ink hover:border-white/40"

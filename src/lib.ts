@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useState } from "react";
 
 export const REPO = "https://github.com/Shingi-Michael/demesne-cli";
 export const RELEASES = `${REPO}/releases/latest`;
@@ -11,14 +11,6 @@ export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 export function prefersReducedMotion() {
   return typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-/** Track the cursor inside a .spot card for its spotlight. */
-export function spot(e: MouseEvent<HTMLElement>) {
-  const el = e.currentTarget;
-  const r = el.getBoundingClientRect();
-  el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-  el.style.setProperty("--my", `${e.clientY - r.top}px`);
 }
 
 export type RepoInfo = { tag: string; date?: string; stars?: number };
