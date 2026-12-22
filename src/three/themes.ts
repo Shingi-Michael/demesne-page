@@ -46,6 +46,7 @@ export async function themes(kit: Kit, { state }: Entry): Promise<Scene3D> {
         c.slab.position.set(hx - (hx * cos - hy * sin) + swing * 150, hy - (hx * sin + hy * cos) - swing * 40, c.z + swing * 120);
         c.slab.rotation.z = c.turn - swing * 0.06;
         c.slab.sheen.material.opacity = 0.25;
+        c.slab.sheen.visible = back < 2 || swing > 0.02;
         cast(c.slab, at.w * 0.26, back === 0 ? 0.36 : 0.12);
       });
       /* Only the card just behind can be seen to catch a shadow. */

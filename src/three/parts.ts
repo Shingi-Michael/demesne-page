@@ -31,12 +31,14 @@ export class Shadow extends THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial
         blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
         uniforms: {
           size: { value: new THREE.Vector2(w, h) }, r: { value: r }, blur: { value: 20 }, alpha: { value: 0.4 }, tint: { value: new THREE.Color("#0a0c18") },
+          ground: { value: new THREE.Vector2(-1e9, 1e9) },
           into: { value: new THREE.Matrix4() }, within: { value: onto ? new THREE.Vector2(onto.w / 2 - 1, onto.h / 2 - 1) : new THREE.Vector2(1e9, 1e9) },
         },
         vertexShader: `uniform vec2 size; uniform float blur; uniform mat4 into; varying vec2 p; varying vec2 q;
           void main() { p = position.xy * (size + blur * 4.0); q = (into * vec4(p, 0.0, 1.0)).xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 0.0, 1.0); }`,
-        fragmentShader: `uniform vec2 size, within; uniform float r, blur, alpha; uniform vec3 tint; varying vec2 p; varying vec2 q;
+        fragmentShader: `uniform vec2 size, within, ground; uniform float r, blur, alpha; uniform vec3 tint; varying vec2 p; varying vec2 q;
           void main() {
+            if (gl_FragCoord.y < ground.x || gl_FragCoord.y > ground.y) discard;
             if (abs(q.x) > within.x || abs(q.y) > within.y) discard;
             float rr = min(r + blur * 0.8, min(size.x, size.y) * 0.5);
             vec2 e = abs(p) - size * 0.5 + rr;
@@ -100,6 +102,9 @@ const flat = new THREE.Matrix4(), n = new THREE.Vector3(), o = new THREE.Vector3
 /** Where the light goes: back, down, and a little to the right. */
 const LIGHT = new THREE.Vector3(0.32, -0.62, -1);
 
+/** The section being drawn, bottom and top in canvas pixels. Its shadows on the page stop there. */
+export const ground = new THREE.Vector2(-1e9, 1e9);
+
 /** Lays a slab's shadow on the page `gap` pixels back, or on another slab if the shadow has one to fall on. */
 export function cast(slab: Slab, gap: number, strength: number, shadow = slab.shadow) {
   const { onto } = shadow, L = LIGHT;
@@ -111,6 +116,7 @@ export function cast(slab: Slab, gap: number, strength: number, shadow = slab.sh
   } else {
     n.set(0, 0, 1);
     o.set(0, 0, -gap);
+    shadow.material.uniforms.ground.value.copy(ground);
   }
   /* Slide every point along the light until it meets the plane. */
   const f = 1 / L.dot(n), k = o.dot(n) * f;

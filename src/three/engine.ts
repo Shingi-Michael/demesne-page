@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { asset } from "../lib";
 import { stages, type Entry } from "./stage";
+import { ground } from "./parts";
 import { hero } from "./hero";
 import { threads } from "./threads";
 import { foundry } from "./foundry";
@@ -68,7 +69,8 @@ export function run(force: boolean) {
     W = document.documentElement.clientWidth;
     H = innerHeight;
     const tall = H + over() * 2;
-    renderer.setPixelRatio(ratio);
+    /* At most nine million pixels, however large the screen. */
+    renderer.setPixelRatio(Math.min(ratio, Math.sqrt(9e6 / (W * tall))));
     renderer.setSize(W, tall);
     camera.aspect = W / tall;
     camera.position.z = Math.max(H, 700) / 2 / Math.tan(THREE.MathUtils.degToRad(15));
@@ -148,6 +150,8 @@ export function run(force: boolean) {
       it.group.visible = away < NEAR;
       if (!it.group.visible) continue;
       any = true;
+      const s = (entry.el.closest("section, footer") ?? entry.el).getBoundingClientRect(), px = renderer.getPixelRatio(), foot = H + over();
+      ground.set((foot - s.bottom) * px, (foot - s.top) * px);
       it.update(f, at);
     }
     if (any || !blank) {
