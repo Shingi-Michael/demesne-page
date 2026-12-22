@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Other Weather poster</title><script src="foundry://kit/parts.js"></script><style>
+@font-face{font-family:Imbue;src:url(imbue.woff2);font-weight:100 900}
+body{margin:0}.p{position:relative;width:100%;height:780px;overflow:hidden;color:#fff;font:600 17px/1.35 Inter,system-ui,sans-serif}.p *{box-sizing:border-box}
+.p h1{margin:0;font:360 200px/.8 Imbue;letter-spacing:-.04em;white-space:nowrap}
+.foot{position:absolute;left:34px;right:34px;bottom:30px;display:flex;justify-content:space-between;align-items:end}.foot :last-child{text-align:right}
+/* 1. The eye */
+.eye{background:url(rose.webp) 50%/cover}.eye h1{position:absolute;font-size:352px}.eye h1:nth-of-type(1){left:22px;top:26px}.eye h1:nth-of-type(2){right:30px;bottom:84px}
+/* 2. Six skies */
+.six{background:#ece7dd;color:#14120f}.disc{position:absolute;left:50%;top:36px;width:484px;height:484px;margin-left:-242px;border-radius:50%;overflow:hidden;display:grid;grid-template-rows:repeat(6,1fr)}.disc i{background-size:cover;background-position:50%}
+.six h1{position:absolute;left:26px;bottom:74px;font-size:195px}
+/* 3. Two thousand */
+.fast .foot{bottom:auto;top:32px;align-items:start}.fast{background:url(wind.webp) 50%/cover}.fast h1{position:absolute;left:12px;bottom:92px;font:400 446px/.76 Imbue;letter-spacing:-.03em}
+</style></head><body><d-compare recommended="The eye">
+<section data-option="The eye"><div class="p eye"><h1>Other</h1><h1>Weather</h1><div class="foot"><span>Six worlds and their storms</span><span>Opens 6 March</span></div></div></section>
+<section data-option="Six skies"><div class="p six"><div class="disc"><i style="background-image:url(venus.webp)"></i><i style="background-image:url(mars.webp)"></i><i style="background-image:url(jupiter.webp)"></i><i style="background-image:url(saturn.webp)"></i><i style="background-image:url(titan.webp)"></i><i style="background-image:url(neptune.webp)"></i></div><h1>Other Weather</h1><div class="foot"><span>Six worlds and their storms</span><span>Opens 6 March</span></div></div></section>
+<section data-option="Two thousand"><div class="p fast"><h1>2,000</h1><div class="foot"><span>Kilometres an hour.<br>The wind on Neptune.</span><span>Other Weather<br>Opens 6 March</span></div></div></section>
+</d-compare></body></html>

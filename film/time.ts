@@ -2,6 +2,8 @@ import type { Pose } from "../src/three/parts";
 
 /** 100 beats a minute. Every cut lands on a beat, and the score is written to the same count. */
 export const BEAT = 0.6;
+/** The film opens this many beats before beat 0. */
+export const START = -4;
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Leaves fast, arrives slowly. */

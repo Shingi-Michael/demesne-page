@@ -3,7 +3,7 @@ import "@fontsource-variable/schibsted-grotesk";
 import { room } from "../src/three/engine";
 import { cast, Mover, Panel, Shadow, Slab, type Crop, type Pose } from "../src/three/parts";
 import { logo } from "../src/three/logo";
-import { BEAT, clamp, inOut, mix, out, poses, swift, track } from "./time";
+import { BEAT, START, clamp, inOut, mix, out, poses, swift, track } from "./time";
 import { score } from "./score";
 
 /* The film is a function of time: `frame(n)` draws any frame on its own, so parts can be rendered side by side. */
@@ -96,6 +96,23 @@ function leave(t: number, words: Omit<Words, "from">) {
 /** How far below the screen an arriving picture still is. */
 const rise = (t: number) => (1 - out(t / 1.15)) * -1150;
 
+/* ---- Photographs ---- */
+
+const files = import.meta.glob<string>("./sky/*.jpg", { eager: true, query: "?url", import: "default" });
+const sky: Record<string, HTMLImageElement> = {};
+/** A photograph across the whole frame, moving in very slowly. A little darker, so white words hold. */
+function photo(name: string, t: number, shade = 0.2) {
+  const img = sky[name], w = W * (1.02 + t * 0.045), h = w * (H / W);
+  ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+  ctx.fillStyle = `rgba(8,10,20,${shade})`;
+  ctx.fillRect(0, 0, W, H);
+}
+/** The photograph for this beat, and how long it has been up. */
+const cut = (t: number, names: string[], shade?: number) => {
+  const n = Math.min(names.length - 1, Math.floor(t / BEAT + 1e-6));
+  photo(names[n], t - n * BEAT, shade);
+};
+
 /* ---- The app, filmed ---- */
 
 const ASPECT = 1.6;
@@ -105,11 +122,11 @@ const ASK: Crop = [0.1045, 0.832, 0.522, 0.966];
 
 const run = stage();
 const tape = finish(new THREE.Texture());
-const win = new Slab({ aspect: ASPECT, map: tape, edge: "#23262f" });
+const win = new Slab({ aspect: ASPECT, map: tape, edge: "#dfe3ee" });
 const parts = {
-  site: new Panel(win, SITE, ASPECT, tape, "#ffd23f", 7, 9),
-  edit: new Panel(win, EDIT, ASPECT, tape, "#2b2f3a"),
-  ask: new Panel(win, ASK, ASPECT, tape, "#2b2f3a"),
+  site: new Panel(win, SITE, ASPECT, tape, "#e4e9f6", 7, 9),
+  edit: new Panel(win, EDIT, ASPECT, tape, "#c3c9da"),
+  ask: new Panel(win, ASK, ASPECT, tape, "#c3c9da"),
 };
 run.add(win, win.shadow);
 const holder = new Mover(win);
@@ -119,11 +136,21 @@ function look(part: [number, number], w: number, rx: number, ry: number, rz = 0,
   const p = new THREE.Vector3((part[0] - 0.5) * w, (0.5 - part[1]) * (w / ASPECT), 0).applyEuler(new THREE.Euler(rx, ry, rz));
   holder.put({ x: -p.x + dx, y: -p.y + dy, z: -p.z, rx, ry, rz, w });
 }
+type View = { part: [number, number]; w: number; rx: number; ry: number; rz: number; dx: number };
+/** Flies from view to view: at each [start, view, seconds] it sets off for that one. */
+function fly(t: number, keys: [number, View, number][]) {
+  let v = keys[0][1];
+  for (const [at, to, secs] of keys) {
+    const k = inOut((t - at) / secs);
+    v = { part: between(v.part, to.part, k), w: mix(v.w, to.w, k), rx: mix(v.rx, to.rx, k), ry: mix(v.ry, to.ry, k), rz: mix(v.rz, to.rz, k), dx: mix(v.dx, to.dx, k) };
+  }
+  look(v.part, v.w, v.rx, v.ry, v.rz, v.dx);
+}
 const mid = (c: Crop): [number, number] => [(c[0] + c[2]) / 2, (c[1] + c[3]) / 2];
 const between = (a: [number, number], b: [number, number], k: number): [number, number] => [mix(a[0], b[0], k), mix(a[1], b[1], k)];
 
 async function playTape(s: number) {
-  const n = clamp(Math.round(s * 30) + 1, 1, 573);
+  const n = clamp(Math.round(s * 30) + 1, 1, 607);
   tape.image = await load(`${import.meta.env.BASE_URL}tape/${String(n).padStart(4, "0")}.jpg`);
   tape.needsUpdate = true;
 }
@@ -199,19 +226,27 @@ const step = (t: number, list: [number, string][]) => list.filter(([b]) => t >= 
 
 /** Beats. `t` inside a shot is seconds since the shot began. */
 export const shots: Shot[] = [
-  { from: 0, to: 4, field: () => "#8badff", draw: (t) => say(t, { text: "Ask for something.", from: at(0.5) }) },
   {
+    from: START, to: 4, field: () => INK,
+    draw(t) {
+      cut(t, ["mars-blue", "mars-dunes", "neptune", "venus", "mars-violet", "spot", "titan", "saturn"]);
+      say(t, { text: "What do you want to make?", from: BEAT, step: BEAT, size: 126, color: "#ffffff" });
+    },
+  },
+  {
+    /* The last picture is the page the app has open. Move back from it, and there is the chat beside it. */
     from: 4, to: 12, field: () => "#8badff",
     async draw(t) {
-      leave(t, { text: "Ask for something." });
       await playTape(t - 0.4);
-      const lift = track(t, [[0, 90], [3.56, 0, 0.28]]);
+      parts.ask.apply(track(t, [[0, 0], [0.9, 90, 0.9], [3.56, 0, 0.28]]));
       parts.site.apply(track(t, [[0, 0], [3.7, 60, 1.1]]));
       parts.edit.apply(0);
-      parts.ask.apply(lift);
-      const k = inOut((t - 3.15) / 1.6);
-      look(between(mid(ASK), [0.5, 0.5], k), mix(3000 + t * 90, 1560, k), mix(0.24, 0.1, k), mix(-0.46 + t * 0.035, -0.22, k), mix(0.05, 0.02, k), mix(60, 0, k), rise(t) + mix(10, 0, k));
-      shootApp(700, 0.5);
+      fly(t, [
+        [-1, { part: [0.768, 0.314], w: 4340 + t * 60, rx: 0, ry: 0, rz: 0, dx: 0 }, 0.1],
+        [0.35, { part: mid(ASK), w: 2620 + t * 60, rx: 0.24, ry: -0.42 + t * 0.03, rz: 0.045, dx: 60 }, 1.55],
+        [3.15, { part: [0.5, 0.5], w: 1560, rx: 0.1, ry: -0.22, rz: 0.02, dx: 0 }, 1.6],
+      ]);
+      shootApp(700, 0.5 * clamp((t - 0.6) / 1));
       gl();
     },
   },
@@ -220,38 +255,43 @@ export const shots: Shot[] = [
     from: 16, to: 24, field: () => "#ffc21a",
     async draw(t) {
       leave(t, { text: "It asks\nbefore it edits." });
-      await playTape(8.2 + Math.max(0, t - 0.4) * 1.15);
+      await playTape(8.47 + Math.max(0, t - 0.4) * 1.15);
       parts.ask.apply(0);
       parts.site.apply(track(t, [[0, 0], [3.75, 50, 0.9]]));
-      parts.edit.apply(track(t, [[0, 0], [0.6, 130, 0.9], [3.44, 0, 0.28]], out));
+      parts.edit.apply(track(t, [[0, 0], [0.6, 130, 0.9], [3.6, 0, 0.28]], out));
       const k = inOut((t - 3.62) / 1.15);
       look(between(mid(EDIT), [0.5, 0.5], k), mix(1950 + t * 110, 1500, k), mix(0.16, 0.08, k), mix(0.44 - t * 0.05, 0.12, k), mix(-0.045, 0, k), mix(20, 0, k), rise(t) + mix(10, 0, k));
       shootApp(560, 0.4);
       gl();
     },
   },
-  { from: 24, to: 28, field: () => "#ff9ccb", draw: (t) => say(t, { text: "Then it checks\nits own work.", from: 0, step: BEAT / 2 }) },
+  { from: 24, to: 28, field: () => "#c9b5ff", draw: (t) => say(t, { text: "Then it checks\nits own work.", from: 0, step: BEAT / 2 }) },
   {
-    from: 28, to: 36, field: () => "#ff9ccb",
+    from: 28, to: 36, field: () => "#c9b5ff",
     async draw(t) {
       leave(t, { text: "Then it checks\nits own work." });
-      await playTape(12.3 + t);
+      await playTape(13.05 + t);
       parts.ask.apply(0);
       parts.edit.apply(0);
       parts.site.apply(track(t, [[0, 30], [0, 150, 1.1]], out));
-      look(between([0.72, 0.42], [0.74, 0.5], inOut(t / 4.8)), 1720 + t * 45, 0.14 - t * 0.012, -0.5 + t * 0.06, 0.05 - t * 0.006, 40, rise(t));
+      /* Close for the click, then back far enough to see the whole page sorted. */
+      const back = inOut((t - 1.7) / 1.5);
+      look(between([0.72, 0.42], [0.7, 0.51], back), mix(1720, 1420, back) + t * 40, 0.14 - t * 0.012, -0.5 + t * 0.06, 0.05 - t * 0.006, 40, rise(t));
       shootApp(620, 0.4);
       gl();
     },
   },
   {
-    from: 36, to: 40, field: (t) => step(t, [[0, "#8badff"], [1, "#ffc21a"], [2, "#5bd88f"]]),
-    draw: (t) => say(t, { text: "Three jobs\nat once.", from: 0, step: BEAT / 2, size: 210 }),
+    from: 36, to: 40, field: () => INK,
+    draw(t) {
+      cut(t, ["mars-dunes", "spot", "jupiter"]);
+      say(t, { text: "Three jobs\nat once.", from: 0, step: BEAT / 2, size: 210, color: "#ffffff" });
+    },
   },
   {
     from: 40, to: 52, field: (t) => step(t, [[0, "#5bd88f"], [4, "#8badff"], [6.5, "#ffc21a"], [9, "#5bd88f"]]),
     draw(t) {
-      leave(t, { text: "Three jobs\nat once.", size: 210 });
+      leave(t, { text: "Three jobs\nat once.", size: 210, color: "#ffffff" });
       const open = inOut((t - 0.1) / 1.5), S = 1320, slow = t * 0.012;
       const keys: [number, number][] = [[4, 1], [6.5, 2], [9, 3]];
       racks.forEach(({ slab, mover }, i) => {
@@ -277,9 +317,9 @@ export const shots: Shot[] = [
       gl();
     },
   },
-  { from: 52, to: 56, field: () => "#ff9ccb", draw: (t) => say(t, { text: "See it\nbefore it’s built.", from: 0, step: BEAT / 2 }) },
+  { from: 52, to: 56, field: () => "#ff8272", draw: (t) => say(t, { text: "See it\nbefore it’s built.", from: 0, step: BEAT / 2 }) },
   {
-    from: 56, to: 62, field: (t) => step(t, [[0, "#ff9ccb"], [2, "#9be8b4"], [4, "#ff6a3d"]]),
+    from: 56, to: 62, field: (t) => step(t, [[0, "#ff8272"], [2, "#a3dcc6"], [4, "#ffcf5c"]]),
     draw(t) {
       leave(t, { text: "See it\nbefore it’s built." });
       const S = 1500;
@@ -372,10 +412,10 @@ export const shots: Shot[] = [
   },
 ];
 export const BEATS = shots[shots.length - 1].to;
-export const FRAMES = Math.round(at(BEATS) * FPS);
+export const FRAMES = Math.round(at(BEATS - START) * FPS);
 
 async function frame(n: number) {
-  const t = n / FPS, shot = shots.find((s) => t < at(s.to) - 1e-6) ?? shots[shots.length - 1], local = t - at(shot.from);
+  const t = n / FPS + at(START), shot = shots.find((s) => t < at(s.to) - 1e-6) ?? shots[shots.length - 1], local = t - at(shot.from);
   ctx.fillStyle = shot.field(local + 1e-6);
   ctx.fillRect(0, 0, W, H);
   await shot.draw(local);
@@ -384,6 +424,7 @@ async function frame(n: number) {
 async function ready() {
   await document.fonts.load('640 178px "Schibsted Grotesk Variable"');
   await document.fonts.load('500 40px "Schibsted Grotesk Variable"');
+  await Promise.all(Object.entries(files).map(async ([f, url]) => (sky[f.slice(6, -4)] = await load(url))));
   await Promise.all([buildThreads(), buildFoundry(), buildThemes()]);
   const made = await logo({} as never, {} as never);
   mark = made.group;
@@ -399,5 +440,5 @@ window.film = {
   frames: FRAMES,
   frame,
   jpeg: async (n) => (await frame(n), canvas.toDataURL("image/jpeg", 0.97)),
-  wav: () => score(at(BEATS)),
+  wav: () => score(at(BEATS - START)),
 };

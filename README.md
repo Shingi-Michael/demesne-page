@@ -32,18 +32,45 @@ those times, less what you trim from the front, are `steps` in `Hero.tsx`. Pictu
 `public/assets`, each with a half-size `-s` file. The highlight boxes in `Threads.tsx` are printed
 by the `threads` scene.
 
+The project in the captures is `scripts/other-weather`: the site and posters of a made-up exhibition
+about storms on other planets. Copy that folder along with the script.
+
+A container without a GPU shows the app's browser at about 8 pictures a second, so the sort animation
+in the run is redrawn from the same page at 30, and the flash of the page reloading is left out:
+
+    ffmpeg -ss 0.7 -i shots/run.mkv -q:v 2 tape/%04d.jpg
+    node scripts/other-weather/film/sort-frames.mjs sort
+    python3 scripts/other-weather/film/smooth.py tape sort 440 401 407   # first moving frame; first and last of the reload
+
+### Photographs
+
+All from NASA's image library, cropped, with a little grain added to the full-screen ones in `film/sky`.
+
+| Picture | NASA id | Credit |
+| --- | --- | --- |
+| Jupiter, the Great Red Spot | PIA01384 | NASA/JPL |
+| Venus | PIA23791 | NASA/JPL-Caltech |
+| Mars, dunes | PIA22512, PIA17573, PIA17919, PIA12289 | NASA/JPL-Caltech/Univ. of Arizona |
+| Saturn, the storm at the pole | PIA14944 | NASA/JPL-Caltech/SSI |
+| Titan, haze | PIA06160 | NASA/JPL/Space Science Institute |
+| Neptune | PIA01492 | NASA/JPL |
+
+Many of the Juno pictures of Jupiter in the same library are not free to use this way. Check the credit
+line before adding one.
+
 ## The film
 
-`film/` makes the launch film on the page. It uses the same 3D parts and captures, and nothing is
-filmed live: `film.ts` can draw any frame by its number, and `score.ts` writes the music and sounds
-on the same beat count. To make it again, with ffmpeg and Playwright installed:
+`film/` makes the launch film on the page. It opens on the photographs in `film/sky`; the rest uses
+the same 3D parts and captures as the page. Nothing is filmed live: `film.ts` can draw any frame by its
+number, and `score.ts` writes the music and sounds on the same beat count. To make it again, with ffmpeg
+and Playwright installed:
 
     npm run dev
-    mkdir -p /tmp/tape && ffmpeg -i public/assets/run.mp4 -q:v 2 /tmp/tape/%04d.jpg
+    mkdir -p /tmp/tape && ffmpeg -i public/assets/run.mp4 -q:v 2 /tmp/tape/%04d.jpg   # or use the tape from above, which is sharper
     node film/render.mjs out stills 200,900,1700   # look at a few frames first
     node film/render.mjs out                       # all of them; split the range to go faster
     node film/render.mjs out sound
-    ffmpeg -framerate 60 -i out/%05d.jpg -i out/score.wav -c:v libx264 -crf 25 -preset slow \
+    ffmpeg -framerate 60 -i out/%05d.jpg -i out/score.wav -c:v libx264 -crf 27 -preset slow \
       -pix_fmt yuv420p -vf scale=out_color_matrix=bt709:out_range=tv -colorspace bt709 \
       -color_primaries bt709 -color_trc iec61966-2-1 -c:a aac -b:a 160k -shortest \
       -movflags +faststart public/assets/film.mp4

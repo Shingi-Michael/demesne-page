@@ -46,6 +46,7 @@ export default function Footer() {
             ))}
           </nav>
         </div>
+        <p className="mt-6 text-sm text-white/80">Planet photographs in the demo project: NASA, JPL-Caltech, Space Science Institute and University of Arizona.</p>
       </div>
     </footer>
   );

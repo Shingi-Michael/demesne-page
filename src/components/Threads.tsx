@@ -8,7 +8,7 @@ import { useStage } from "../three/stage";
 /** `at` is the thread's place in the flat picture: left, top, width, height in percent. In 3D its own window comes forward. */
 const lights = [
   { tone: "#8badff", name: "Blue is working", text: "It has its own branch and its own copy of the files. Yours stay as they are.", at: [29.3, 21.1, 42.7, 4.5] },
-  { tone: "#ffc21a", name: "Amber asks you", text: "It hit a choice that is yours. The question comes to the chat you are already in.", at: [28.8, 55.7, 43.7, 27.8] },
+  { tone: "#ffc21a", name: "Amber asks you", text: "It hit a choice that is yours. The question comes to the chat you are already in.", at: [28.8, 51.2, 43.7, 27.7] },
   { tone: "#5bd88f", name: "Green is ready", text: "Its work is finished. Read the diff, then merge it. Only you can.", at: [29.3, 16.5, 42.7, 4.5] },
 ];
 
@@ -53,7 +53,7 @@ export default function Threads() {
           </div>
           <div ref={stage} className="shot chat window order-1 lg:order-2">
             <div className="film">
-              <Pic name="threads" w={2400} h={1500} sizes="(max-width: 700px) 176vw, (max-width: 1024px) 92vw, 920px" alt="A Demesne chat in the light theme running three threads: Stall map asks which way the map should face, Spanish version is ready to merge, Opening hours is still running. Each thread has its own window with the page it is building" />
+              <Pic name="threads" w={2400} h={1500} sizes="(max-width: 700px) 176vw, (max-width: 1024px) 92vw, 920px" alt="A Demesne chat in the light theme running three threads: Jupiter room asks where to put Earth, Japanese edition is ready to merge, Mars room is still running. Each thread has its own window with the page it is building" />
               <motion.div
                 aria-hidden
                 initial={false}

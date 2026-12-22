@@ -11,10 +11,10 @@ const ease = [0.2, 0.7, 0.2, 1] as const;
 /** The steps of the film, in seconds. `focus` is the half of the window a phone moves in on. */
 const steps = [
   { at: 0, focus: "chat", title: "You ask", text: "In plain words, with the page open beside the chat." },
-  { at: 5.7, focus: "chat", title: "It shows the edit first", text: "Nothing is written until you allow it." },
-  { at: 11.7, focus: "site", title: "It tries what it built", text: "It clicks the new filter, then tells you what changed." },
+  { at: 5.9, focus: "chat", title: "It shows the edit first", text: "Nothing is written until you allow it." },
+  { at: 12.2, focus: "site", title: "It tries what it built", text: "It clicks the new button, then tells you what changed." },
 ];
-const END = 19.1;
+const END = 20.2;
 
 export default function Hero({ info }: { info: RepoInfo }) {
   const [i, setI] = useState(0);
@@ -62,7 +62,7 @@ export default function Hero({ info }: { info: RepoInfo }) {
   }, [play, seen, draw]);
 
   const go = (n: number) => {
-    if (film.current) film.current.currentTime = steps[n].at + (play ? 0 : 4.5);
+    if (film.current) film.current.currentTime = steps[n].at + (play ? 0 : 4.9);
     setI(n);
   };
 
@@ -89,7 +89,7 @@ export default function Hero({ info }: { info: RepoInfo }) {
                 <span className="grid h-11 w-11 place-items-center rounded-full border-2 border-ink transition-colors group-hover:bg-ink group-hover:text-white">
                   <Play size={14} fill="currentColor" className="ml-0.5" />
                 </span>
-                Watch the film, 50 seconds
+                Watch the film, 53 seconds
               </button>
             </div>
           </motion.div>
@@ -115,7 +115,7 @@ export default function Hero({ info }: { info: RepoInfo }) {
               onSeeked={() => (setBegun(true), draw())}
               /* Until it plays, a phone sees the bright half. */
               data-focus={focus}
-              aria-label="A real run in Demesne: someone asks for a vegetarian filter on a food market site, approves the edit, and Demesne clicks the new filter in its browser to check it"
+              aria-label="A real run in Demesne: someone asks to sort the worlds on an exhibition site by wind speed, approves the edit, and Demesne clicks the new button in its browser to check it"
             />
           </div>
 

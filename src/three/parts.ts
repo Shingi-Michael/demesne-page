@@ -85,8 +85,8 @@ export class Slab extends THREE.Group {
     for (let i = 0; i < at.count; i++) uv.setXY(i, l + (at.getX(i) / w + 0.5) * (r - l), 1 - b + (at.getY(i) / h + 0.5) * (b - t));
     this.face = new THREE.Mesh(front, new THREE.MeshBasicMaterial({ map, toneMapped: false }));
     this.face.position.z = 0.3;
-    /* Black glass over the picture: it adds the room's reflections and nothing else. */
-    this.sheen = new THREE.Mesh(front, new THREE.MeshStandardMaterial({ color: 0, roughness: 0.22, metalness: 0, envMapIntensity: gloss, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    /* Black glass over the picture: it adds the room's reflections and nothing else. It leaves alpha alone, or its rim shows as black specks. */
+    this.sheen = new THREE.Mesh(front, new THREE.MeshStandardMaterial({ color: 0, roughness: 0.22, metalness: 0, envMapIntensity: gloss, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false }));
     this.sheen.position.z = 0.6;
     this.sheen.renderOrder = 3;
     this.shadow = new Shadow(w, h, radius);
@@ -138,7 +138,7 @@ export function cast(slab: Slab, gap: number, strength: number, shadow = slab.sh
 export class Panel {
   readonly slab: Slab;
   readonly under: Shadow;
-  /** The dark place the part leaves behind. */
+  /** The hollow the part leaves behind. */
   readonly well: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   lift = 0;
   constructor(owner: Slab, crop: Crop, aspect: number, map: THREE.Texture, edge: string, radius = 9, depth = 7) {
@@ -148,7 +148,7 @@ export class Panel {
     this.under = new Shadow(this.slab.w, this.slab.h, radius, owner);
     this.under.position.set(m.x, m.y, 0.9);
     this.home = m;
-    this.well = new THREE.Mesh(this.slab.face.geometry, new THREE.MeshBasicMaterial({ color: "#090b12", transparent: true, depthWrite: false }));
+    this.well = new THREE.Mesh(this.slab.face.geometry, new THREE.MeshBasicMaterial({ color: "#aab2ca", transparent: true, depthWrite: false }));
     this.well.position.set(m.x, m.y, 0.8);
     this.well.renderOrder = 0.5;
     owner.add(this.slab, this.well, this.under);
@@ -160,7 +160,7 @@ export class Panel {
     this.slab.position.z = lift + this.slab.d * Math.min(1, lift / 12);
     this.under.position.set(this.home.x + lift * 0.2, this.home.y - lift * 0.42, 0.9);
     this.well.visible = lift > 0.4;
-    this.well.material.opacity = Math.min(0.86, lift / 40);
+    this.well.material.opacity = Math.min(1, lift / 40);
     this.under.material.uniforms.into.value.makeTranslation(this.under.position);
     this.under.set(3 + lift * 0.42, Math.min(0.62, lift / 30));
   }

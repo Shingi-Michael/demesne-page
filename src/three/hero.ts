@@ -17,10 +17,10 @@ export async function hero(kit: Kit, { el, state }: Entry): Promise<Scene3D> {
   if (video.readyState < 2) await new Promise((r) => video.addEventListener("loadeddata", r, { once: true }));
   const map = kit.film(video);
   const group = new THREE.Group();
-  const win = new Slab({ aspect: ASPECT, map, edge: "#23262f" });
-  const site = new Panel(win, SITE, ASPECT, map, "#ffd23f", 7, 9);
-  const edit = new Panel(win, EDIT, ASPECT, map, "#2b2f3a");
-  const ask = new Panel(win, ASK, ASPECT, map, "#2b2f3a");
+  const win = new Slab({ aspect: ASPECT, map, edge: "#dfe3ee", metal: 0.15 });
+  const site = new Panel(win, SITE, ASPECT, map, "#e4e9f6", 7, 9);
+  const edit = new Panel(win, EDIT, ASPECT, map, "#c3c9da");
+  const ask = new Panel(win, ASK, ASPECT, map, "#c3c9da");
   group.add(win, win.shadow);
   const mover = new Mover(win);
   let open = 0, up = { site: 0, edit: 0, ask: 0 }, focus = 0, lean = 0;
@@ -38,7 +38,7 @@ export async function hero(kit: Kit, { el, state }: Entry): Promise<Scene3D> {
       open = damp(open, 1, 2.2, f.dt);
 
       const t = video.currentTime;
-      const on = { ask: t < 3.5 ? 1 : 0, edit: t > 9.25 && t < 11.75 ? 1 : 0, site: t > 11.9 && t < 15.6 ? 1 : 0 };
+      const on = { ask: t < 3.4 ? 1 : 0, edit: t > 9.3 && t < 12.1 ? 1 : 0, site: t > 12.6 && t < 16.4 ? 1 : 0 };
       const flat = f.phone ? 26 : 40;
       up.ask = damp(up.ask, on.ask * mix(flat * 0.6, 60, out * open), 6, f.dt);
       up.edit = damp(up.edit, on.edit * mix(flat, 95, out * open), 7, f.dt);

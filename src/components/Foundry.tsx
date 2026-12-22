@@ -6,9 +6,9 @@ import { useStage } from "../three/stage";
 
 /** Three real options from one Foundry answer, each with the field it sits on. */
 const options = [
-  { name: "Big bowl", img: "foundry-1", field: "#ff9ccb", alt: "a red poster with a big yellow bowl of noodles under the words Night Market" },
-  { name: "Nine stalls", img: "foundry-2", field: "#9be8b4", alt: "a poster of nine colour tiles, one drawing for each stall" },
-  { name: "One popsicle", img: "foundry-3", field: "#ff6a3d", alt: "a sky blue poster with one huge pink popsicle" },
+  { name: "The eye", img: "foundry-1", field: "#ff8272", alt: "a poster of the red storm at Saturn’s north pole with the words Other Weather across it" },
+  { name: "Six skies", img: "foundry-2", field: "#a3dcc6", alt: "a cream poster with one disc cut from the skies of six worlds" },
+  { name: "Two thousand", img: "foundry-3", field: "#ffcf5c", alt: "a deep blue poster of Neptune’s clouds with a huge number, 2,000, the speed of its wind" },
 ];
 
 export default function Foundry() {
@@ -23,7 +23,7 @@ export default function Foundry() {
             Ask what something could look like and Foundry makes it: a mockup, a prototype, a chart, a deck. You get a few
             directions and a pick. Say what to change in the chat.
           </p>
-          <p className="mt-8 font-semibold">“Draw me a poster for the market.”</p>
+          <p className="mt-8 font-semibold">“Draw me a poster for the exhibition.”</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {options.map((o, n) => (
               <button

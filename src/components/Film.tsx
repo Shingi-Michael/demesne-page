@@ -3,11 +3,12 @@ import { useInView } from "motion/react";
 import { Play, X } from "lucide-react";
 import { asset, prefersReducedMotion } from "../lib";
 
-/** The film's own fields, in beats of 0.6 s, so the top bar changes colour with it. From film/film.ts. */
-const BEAT = 0.6;
+/** The film's own fields, in beats of 0.6 s, so the top bar changes colour with it. From film/film.ts, which opens four beats before beat 0. */
+const BEAT = 0.6, START = -4;
 const cues: [number, string][] = [
-  [0, "#8badff"], [12, "#ffc21a"], [24, "#ff9ccb"], [36, "#8badff"], [37, "#ffc21a"], [38, "#5bd88f"], [44, "#8badff"], [46.5, "#ffc21a"],
-  [49, "#5bd88f"], [52, "#ff9ccb"], [58, "#9be8b4"], [60, "#ff6a3d"], [62, "#bd93f9"], [63, "#fabd2f"], [64, "#88c0d0"], [65, "#f5c2e7"],
+  [-4, "#6fa9c9"], [-3, "#dba46d"], [-2, "#5f7bff"], [-1, "#e3cdb5"], [0, "#8f93cf"], [1, "#c9965a"], [2, "#a184cc"], [3, "#e3566b"],
+  [4, "#8badff"], [12, "#ffc21a"], [24, "#c9b5ff"], [36, "#dba46d"], [37, "#c9965a"], [38, "#9cc0dd"], [40, "#5bd88f"], [44, "#8badff"], [46.5, "#ffc21a"],
+  [49, "#5bd88f"], [52, "#ff8272"], [58, "#a3dcc6"], [60, "#ffcf5c"], [62, "#bd93f9"], [63, "#fabd2f"], [64, "#88c0d0"], [65, "#f5c2e7"],
   [66, "#7aa2f7"], [67, "#c9d4f5"], [68, "#0a4f37"], [72, "#2340e8"],
 ];
 const LABEL = "The Demesne film: you ask for something, it asks before it edits, then it checks its own work. Three jobs at once, a look at a design before it’s built, any theme. Your machine, your model.";
@@ -60,7 +61,7 @@ export default function Film() {
   }, [seen, src]);
 
   const tint = () => {
-    const el = section.current!, b = film.current!.currentTime / BEAT, field = cues.filter((c) => c[0] <= b + 0.05).pop()![1];
+    const el = section.current!, b = film.current!.currentTime / BEAT + START, field = cues.filter((c) => c[0] <= b + 0.05).pop()![1];
     if (el.dataset.field === field) return;
     if (field === "#0a4f37" || field === "#2340e8") el.dataset.dark = "";
     else delete el.dataset.dark;
@@ -68,7 +69,7 @@ export default function Film() {
   };
 
   return (
-    <section ref={section} id="film" data-field="#8badff" className="relative bg-cobalt">
+    <section ref={section} id="film" data-field="#6fa9c9" className="relative bg-cobalt">
       <video
         ref={film} src={src} poster={asset("film.webp")} muted playsInline preload="auto" width={1920} height={1080} onTimeUpdate={tint} onEnded={() => setDone(true)} aria-label={LABEL}
         // Browsers decode the blue a shade off the footer's, so the last frame fades into the real one.

@@ -1,12 +1,13 @@
-import { BEAT } from "./time";
+import { BEAT, START } from "./time";
 
-/* The score, written in code on the film's own beat count so every cut has its note. D major, 100 beats a minute. */
+/* The score, written in code on the film's own beat count so every cut has its note. D major, 100 beats a minute.
+   Beat 0 is four beats in: the photographs open the film from beat START. */
 
 const RATE = 48000;
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 /** Beat, bass note, chord. */
 const chords: [number, number, number[]][] = [
-  [0, 38, [62, 66, 69, 76]], [4, 38, [62, 66, 69, 76]], [8, 35, [62, 66, 69, 73]], [12, 31, [59, 62, 66, 69]],
+  [-4, 38, [62, 66, 69, 76]], [0, 31, [59, 62, 66, 74]], [4, 38, [62, 66, 69, 76]], [8, 35, [62, 66, 69, 73]], [12, 31, [59, 62, 66, 69]],
   [16, 40, [59, 62, 67, 71]], [20, 33, [57, 62, 64, 71]], [24, 35, [62, 66, 69, 73]], [28, 31, [59, 62, 66, 74]],
   [32, 42, [57, 62, 66, 74]], [36, 33, [61, 64, 69, 71]], [40, 38, [62, 66, 69, 76]], [44, 37, [61, 64, 69, 76]],
   [48, 35, [62, 66, 69, 74]], [52, 31, [59, 62, 66, 71]], [56, 40, [59, 62, 67, 74]], [60, 33, [61, 64, 69, 76]],
@@ -16,7 +17,7 @@ const chords: [number, number, number[]][] = [
 const chordAt = (b: number) => chords.filter((c) => c[0] <= b).pop()!;
 /** One note for each word on screen. */
 const words: [number, number][] = [
-  [0.5, 69], [1, 74], [1.5, 78],
+  [-3, 69], [-2, 71], [-1, 74], [0, 76], [1, 78], [2, 81],
   [12, 71], [12.5, 74], [13, 71], [13.5, 74], [14, 78],
   [24, 73], [24.5, 74], [25, 78], [25.5, 73], [26, 74], [26.5, 81],
   [36, 76], [36.5, 81], [37, 73], [37.5, 85],
@@ -28,7 +29,7 @@ export async function score(secs: number) {
   const ac = new OfflineAudioContext(2, Math.ceil((secs + 0.6) * RATE), RATE);
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
-  const at = (b: number) => b * BEAT;
+  const at = (b: number) => (b - START) * BEAT;
 
   const noise = ac.createBuffer(1, RATE * 2, RATE);
   noise.getChannelData(0).forEach((_, i, d) => (d[i] = rnd()));
@@ -133,7 +134,7 @@ export async function score(secs: number) {
   words.forEach(([b, m], i) => key(b, m, 0.17, (i % 3) * 0.16 - 0.16));
 
   chords.forEach(([b, bass, notes], i) => {
-    const next = chords[i + 1]?.[0] ?? secs / BEAT, t = at(b), end = Math.min(secs, at(next));
+    const next = chords[i + 1]?.[0] ?? secs / BEAT + START, t = at(b), end = Math.min(secs, at(next));
     /* Strings, opening up as the film goes on. */
     const loud = b < 4 ? 0.010 : b < 28 ? 0.018 : b < 40 ? 0.022 : b < 68 ? 0.03 : b < 72 ? 0.02 : 0.03;
     const f = ac.createBiquadFilter(), g = ac.createGain();
@@ -205,6 +206,12 @@ export async function score(secs: number) {
     }
   }
   kick(72, 0.62);
+  /* One soft hit under each photograph, then a breath in before the app. */
+  for (let b = START; b < 4; b++) {
+    kick(b, b === START ? 0.4 : 0.26);
+    hiss(at(b), 0.16, 5200, 1800, 0.05, 0.7, 0.5);
+  }
+  hiss(at(2), 2 * BEAT, 300, 4200, 0.045, 0.6, 0.6);
 
   /* What happens on screen. The app shots start on beats 4, 16 and 28. */
   for (let t = 0.55, i = 0; t < 3.1; i++) {
@@ -212,12 +219,12 @@ export async function score(secs: number) {
     t += 0.075 + Math.abs(rnd()) * 0.05 + (i % 7 === 6 ? 0.06 : 0);
   }
   tap(at(4) + 3.8, 980, 0.12, 0.07);
-  tap(at(16) + 3.72, 880, 0.14, 0.08);
-  tap(at(28) + 1.57, 1050, 0.13, 0.08);
+  tap(at(16) + 3.88, 880, 0.14, 0.08);
+  tap(at(28) + 1.55, 1050, 0.13, 0.08);
   for (const b of [4, 16, 28, 40, 56]) hiss(at(b) - 0.12, 0.8, 380, 1500, 0.05, 0.7, 0.6);
   for (const b of [44, 46.5, 49, 58, 60]) hiss(at(b) - 0.16, 0.42, 700, 2600, 0.05, 0.8, 0.4);
   for (let b = 63; b < 68; b++) hiss(at(b) - 0.08, 0.24, 1500, 3600, 0.035, 0.9, 0.3);
-  hiss(at(70), at(2), 300, 5200, 0.05, 0.6, 0.6);
+  hiss(at(70), 2 * BEAT, 300, 5200, 0.05, 0.6, 0.6);
   [74, 78, 81, 86].forEach((m, i) => key(75.4 + i * 0.25, m, 0.09, i * 0.2 - 0.3, 3));
 
   const buf = await ac.startRendering();
