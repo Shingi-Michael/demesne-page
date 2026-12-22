@@ -12,10 +12,10 @@ const links = [
 
 export default function Footer() {
   return (
-    <footer className="bg-cobalt text-white">
+    <footer data-field="#2340e8" data-dark className="bg-cobalt text-white">
       <div className="wrap pt-24 pb-10 sm:pt-32">
-        <h2 className="h2 max-w-[11em]">Open a project and ask for something.</h2>
-        <div className="mt-10">
+        <h2 className="h1 max-w-[9em]">Open a project and ask for something.</h2>
+        <div className="mt-12">
           <Install dark />
         </div>
         <p className="mt-4 text-sm text-white/80">

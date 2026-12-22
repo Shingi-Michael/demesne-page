@@ -7,8 +7,6 @@ export const INSTALL =
   "curl -fsSL https://raw.githubusercontent.com/shingi-michael/demesne-cli/main/install.sh | sh";
 export const asset = (file: string) => `${import.meta.env.BASE_URL}assets/${file}`;
 
-export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
 export function prefersReducedMotion() {
   return typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -17,7 +15,7 @@ export type RepoInfo = { tag: string; date?: string; stars?: number };
 
 /** Latest release and stars, live from GitHub; falls back to what we shipped with. */
 export function useRepoInfo(): RepoInfo {
-  const [info, setInfo] = useState<RepoInfo>({ tag: "v0.10.0" });
+  const [info, setInfo] = useState<RepoInfo>({ tag: "v0.10.50" });
   useEffect(() => {
     const c = new AbortController();
     const get = (url: string) =>
@@ -46,7 +44,13 @@ export function useCopy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      /* clipboard blocked; still confirm so the button isn't dead */
+      /* No clipboard access: copy the older way, and only confirm if it worked. */
+      const box = Object.assign(document.createElement("textarea"), { value: text });
+      document.body.append(box);
+      box.select();
+      const ok = document.execCommand("copy");
+      box.remove();
+      if (!ok) return;
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
@@ -65,14 +69,25 @@ export function usePlatform(): "macOS" | "Linux" | "" {
   return os;
 }
 
-/** True once the page has scrolled past `y` pixels. */
-export function useScrolled(y = 24) {
-  const [on, setOn] = useState(false);
+/** The colour of the section under the top bar, from its `data-field`. Follows scrolling, and sections that change colour. */
+export function useField() {
+  const [now, setNow] = useState({ field: "#8badff", dark: false });
   useEffect(() => {
-    const f = () => setOn(window.scrollY > y);
-    f();
-    window.addEventListener("scroll", f, { passive: true });
-    return () => window.removeEventListener("scroll", f);
-  }, [y]);
-  return on;
+    const all = [...document.querySelectorAll<HTMLElement>("[data-field]")];
+    const read = () => {
+      const el = all.filter((e) => e.getBoundingClientRect().top <= 40).pop() ?? all[0];
+      const field = el.dataset.field!, dark = "dark" in el.dataset;
+      setNow((was) => (was.field === field && was.dark === dark ? was : { field, dark }));
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", field);
+    };
+    read();
+    const seen = new MutationObserver(read);
+    all.forEach((e) => seen.observe(e, { attributes: true, attributeFilter: ["data-field"] }));
+    window.addEventListener("scroll", read, { passive: true });
+    return () => {
+      seen.disconnect();
+      window.removeEventListener("scroll", read);
+    };
+  }, []);
+  return now;
 }

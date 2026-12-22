@@ -11,7 +11,7 @@ const sources = [
 
 export default function Models() {
   return (
-    <section id="models" className="bg-forest text-white">
+    <section id="models" data-field="#0a4f37" data-dark className="bg-forest text-white">
       <div className="wrap py-24 sm:py-36">
       <Rise className="grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:items-end">
         <h2 className="h2 max-w-[10em]">Bring the model you already have.</h2>
@@ -27,7 +27,7 @@ export default function Models() {
             </li>
           ))}
         </ul>
-        <a href={doc("docs/authentication.md")} className="mt-4 inline-block font-semibold underline underline-offset-4">
+        <a href={doc("docs/authentication.md")} className="mt-4 inline-block link">
           Set up a model
         </a>
       </Rise>

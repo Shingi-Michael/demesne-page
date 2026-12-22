@@ -1,6 +1,7 @@
 import { useState } from "react";
+import Pic from "./Pic";
 import Rise from "./Rise";
-import { asset, doc } from "../lib";
+import { doc } from "../lib";
 
 /** Themes that ship with the app. `field` is one of the theme's own colours; `chip` is its background. */
 const themes = [
@@ -15,14 +16,14 @@ const themes = [
 export default function Themes() {
   const [i, setI] = useState(0);
   return (
-    <section id="themes" className="transition-colors duration-500" style={{ backgroundColor: themes[i].field }}>
+    <section id="themes" data-field={themes[i].field} className="transition-colors duration-500" style={{ backgroundColor: themes[i].field }}>
       <div className="wrap py-24 sm:py-32">
         <Rise className="grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-end">
           <h2 className="h2 max-w-[9em]">Any colour you work in.</h2>
           <p className="text-[19px] leading-[1.5]">
             Pick a theme, bring a palette file, or type <code className="font-mono text-[16px] font-medium">/themefy</code> with a
             mood and the model mixes one for you.{" "}
-            <a href={doc("docs/themes.md")} className="font-semibold underline underline-offset-4">
+            <a href={doc("docs/themes.md")} className="link">
               Read about themes
             </a>
           </p>
@@ -33,7 +34,7 @@ export default function Themes() {
               key={t.id}
               aria-pressed={n === i}
               onClick={() => setI(n)}
-              className={`flex h-11 items-center gap-2.5 rounded-[10px] border-2 border-ink px-3.5 font-semibold transition-colors ${n === i ? "bg-ink text-white" : "hover:bg-ink/10"}`}
+              className={`flex h-11 items-center gap-2.5 rounded-[10px] border-2 border-ink px-3.5 font-semibold transition ${n === i ? "bg-ink text-white" : "hover:bg-ink/10 active:scale-[0.97]"}`}
             >
               <span className="flex h-4 w-7 overflow-hidden rounded-[4px] ring-1 ring-white/40">
                 <span className="flex-1" style={{ background: t.chip }} />
@@ -43,16 +44,16 @@ export default function Themes() {
             </button>
           ))}
         </div>
-        <div className="shot chat mt-8 shadow-[0_50px_90px_-40px_rgba(12,15,26,0.6)]">
+        <div className="shot chat mt-8 window top">
           {themes.map((t, n) => (
-            <img
+            <Pic
               key={t.id}
-              src={asset(`theme-${t.id}.webp`)}
+              name={`theme-${t.id}`}
+              w={2656}
+              h={1660}
+              sizes="(max-width: 700px) 176vw, (max-width: 1360px) 92vw, 1264px"
               alt={n === i ? `A Demesne chat in the ${t.name} theme, with a table and a code block` : ""}
               aria-hidden={n !== i}
-              width={2880}
-              height={1800}
-              loading="lazy"
               className="transition-opacity duration-500"
               style={{ opacity: n === i ? 1 : 0, zIndex: n === i ? 1 : 0 }}
             />

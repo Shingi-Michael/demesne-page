@@ -1,12 +1,13 @@
 /** Captures the product page's pictures from the real app. The model is scripted;
  * its tools (edits, tests, browser, threads, Foundry) really run.
- * bun scripts/shoot-site.ts OUTPUT site|threads|foundry|look [theme] */
+ * bun scripts/shoot-site.ts OUTPUT site|threads|foundry|look|reach [theme] */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { join, resolve } from "node:path";
 import { _electron as electron } from "playwright";
 import { electronBrowser } from "../apps/daemon/src/browser.ts";
+import { memoryFile } from "../apps/daemon/src/memory.ts";
 import { fixture } from "../apps/desktop/workspace/test/fixture.ts";
 
 const root = resolve(import.meta.dir, ".."), desktop = join(root, "apps/desktop");
@@ -78,6 +79,7 @@ ${p("One popsicle", "#8fd8ff", `<div style="position:absolute;width:640px;right:
 </d-compare></body></html>`;
 
 const ask = "Let people filter the stalls to vegetarian only. Try it in the browser before you call it done.";
+const open = "Open the market page so we can work on it.";
 const split = "Three separate jobs: opening hours on every stall, a Spanish version, and a map of the stalls. Run them side by side.";
 const why = "Why do the stalls jump when I pick a filter? Fix it if it's small.";
 const make = "Draw me a poster for the market. Show me a few directions.";
@@ -103,15 +105,15 @@ const f = await fixture({
     if (process.env.DEBUG && n) console.log(`[${n}]`, JSON.stringify(messages.at(-1)?.content).slice(0, 700));
     await wait(700);
     let ev: any[];
-    if (user.includes(ask)) ev = [
-      call("browser", { action: "open", url: base }, "b0"),
+    if (user.includes(open)) ev = n === 0 ? call("browser", { action: "open", url: base }, "b0") : say("It’s open beside the chat: nine stalls on one page.");
+    else if (user.includes(ask)) ev = [
       call("read_file", { path: "index.html" }, "r1"),
       call("write_file", { path: "filter.js", content: filterJs }, "w1"),
       call("edit_file", { path: "index.html", edits: [{ oldText: `<main class="stalls">`, newText: filter }, { oldText: "</main>\n", newText: `</main>\n<script src="filter.js"></script>\n` }] }, "e1"),
       call("browser", { action: "reload" }, "b1"),
       call("browser", { action: "click", ref: "Vegetarian" }, "b2"),
       say("The page now has a **Vegetarian** filter. I clicked it: five of the nine stalls stay, and **All stalls** brings the rest back.\n\n```js\nconst show = (onlyVeg) => {\n  for (const stall of document.querySelectorAll(\".stall\"))\n    stall.hidden = onlyVeg && stall.dataset.veg !== \"true\";\n};\n```\n\nIt reads the `data-veg` mark each stall already had, so a new stall needs no extra work.\n"),
-    ][Math.min(n, 6)]!;
+    ][Math.min(n, 5)]!;
     else if (user.includes(split)) ev = n === 0 ? call("start_threads", { threads: [
       { title: "Opening hours", brief: "JOB-A Add hours.js with each stall's hours.", files: ["hours.js"] },
       { title: "Spanish version", brief: "JOB-B Add es.html, the page in Spanish.", files: ["es.html"] },
@@ -137,39 +139,58 @@ const app = await electron.launch({ args: ["--no-sandbox", join(desktop, "build/
 try {
   const page = await app.firstWindow();
   page.setDefaultTimeout(15000);
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(1440, 900));
-  await page.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await wait(2500);
+  const size = scene === "foundry" ? [1440, 900] : scene === "look" ? [1328, 830] : scene === "site" ? [1280, 800] : [1200, 750];
+  await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0]!.setBounds({ x: 0, y: 0, width: size[0]!, height: size[1]! }), size);
+  await page.waitForSelector("#app:not([hidden])", { timeout: 30000 });
+  // Glass off for the theme pictures: there is no wallpaper behind the window here.
+  if (scene === "look") { await page.evaluate(() => localStorage.setItem("demesne-glass", "100")); await page.reload(); await page.waitForSelector("#app:not([hidden])", { timeout: 30000 }); }
+  await wait(2500);
   await page.addStyleTag({ content: "::-webkit-scrollbar{display:none}*{scrollbar-width:none!important}" });
   const shot = async (n: string) => { await page.screenshot({ path: join(output, `${n}.png`) }); console.log("shot", n); };
   const has = (t: string, ms = 20000) => page.waitForFunction((x) => document.body.innerText.includes(x), t, { timeout: ms });
   const send = async (t: string) => { await page.fill("textarea", t); await wait(300); await page.keyboard.press("Enter"); };
   if (scene === "site") {
     for (let i = 0; i < 6 && (await page.locator("#composer-mode .mode-opt.on").innerText()).trim() !== "Ask"; i++) { await page.locator("textarea").focus(); await page.keyboard.press("Alt+M"); await wait(400); }
-    await send(ask);
-    let seen = 0;
-    for (let i = 0; i < 160; i++) {
-      const allow = page.locator(".approval-row button.allow").first();
-      if (await allow.count() && await allow.isVisible()) {
-        seen++; await wait(700);
-        const diff = page.locator(".approval-row").getByText("diff", { exact: true }).first();
-        if (await diff.count()) { await diff.click().catch(() => {}); await wait(700); }
-        await page.mouse.move(500, 890); await shot(`site-ask-${seen}`); await allow.click(); await wait(500);
-      }
-      if (await page.locator("#browser-split .bs-ring.on").count() && seen) { await shot("site-click"); }
-      if (await page.evaluate(() => document.body.innerText.includes("needs no extra work"))) break;
-      await wait(200);
+    // The sidebar steps aside so the chat and the site have the window.
+    await page.locator("#desktop-toggle-sidebar").click(); await wait(1200);
+    await page.mouse.move(300, 420);
+    await send(open); await has("nine stalls on one page"); await wait(2500);
+    // RECORD=1 films the run from the virtual display; `mark` prints where each step starts.
+    const film = process.env.RECORD ? spawn("ffmpeg", ["-loglevel", "error", "-y", "-f", "x11grab", "-draw_mouse", "0", "-framerate", "30", "-video_size", "2560x1600", "-i", process.env.DISPLAY!, "-c:v", "libx264", "-preset", "ultrafast", "-qp", "8", "-pix_fmt", "yuv420p", join(output, "run.mkv")], { stdio: ["pipe", "inherit", "inherit"] }) : null;
+    await wait(1200); const t0 = Date.now();
+    const mark = (n: string) => console.log("mark", n, ((Date.now() - t0) / 1000 + 1.2).toFixed(2));
+    await page.locator("textarea").focus(); mark("type"); await page.keyboard.type(ask, { delay: 22 }); await wait(500); mark("send"); await page.keyboard.press("Enter");
+    const allow = page.locator(".approval-row button.allow").first();
+    for (const step of ["write", "edit"]) {
+      await page.locator(".approval-row", { hasText: step === "write" ? "filter.js" : "index.html" }).first().waitFor(); await wait(700); mark(`ask-${step}`);
+      const diff = page.locator(".approval-row").getByText("diff", { exact: true }).first();
+      if (await diff.count()) { await diff.click(); await wait(2600); }
+      await shot(`site-ask-${step}`); mark(`allow-${step}`); await allow.click(); await wait(400);
     }
-    await wait(2500); await page.mouse.move(500, 890);
+    await page.waitForFunction(() => document.querySelector("#browser-split .bs-ring.on")); mark("click");
+    await has("needs no extra work"); mark("answer"); await wait(3500); mark("end");
+    if (film) { film.stdin!.write("q"); await new Promise((r) => film.on("exit", r)); }
     await shot("site-done");
   }
   if (scene === "look") {
     await send(why); await has("instead?"); await wait(2500); await page.mouse.move(500, 890);
     for (const t of ["demesne", "demesne-light", "dracula", "tokyo-night", "nord", "gruvbox-dark", "catppuccin-mocha", "catppuccin-latte"]) { await setTheme(t); await wait(3200); await shot(`look-${t}`); }
   }
+  if (scene === "reach") {
+    const half = (path: string, title: string, lines: string[]) => { mkdirSync(join(path, ".."), { recursive: true }); writeFileSync(path, `# ${title}\n\n${lines.map((l) => `- ${l}`).join("\n")}\n`); };
+    half(memoryFile("you", undefined, f.home)!, "About you", ["Skip the summary at the end (2026-12-02)", "Ask before pushing to any branch (2026-12-04)", "Show the page before the code (2026-12-09)"]);
+    half(memoryFile("project", workspace)!, "This project", ["The market runs on Fridays, 6 to 11 (2026-12-02)", "Stall colours come from the poster (2026-12-08)", "One change per pull request (2026-12-09)", "No photos of food, only drawings (2026-12-15)"]);
+    for (const t of ["Every weekday at 8:30, list the pull requests waiting on me", "Every Friday at 16:00, check that tonight's stalls are on the page", "Every Monday at 9:00, open the site on a phone screen and look for anything broken"]) await f.client.addRoutine(t, workspace).catch((e: Error) => console.log("routine", e.message));
+    await page.locator(".sidebar-nav button", { hasText: "Scheduled" }).first().click(); await page.mouse.move(600, 745); await wait(2500); await shot(`scheduled-${theme}`);
+    await page.locator('[data-action="page-open"][data-args*="settings"]').first().click(); await wait(800);
+    await page.locator('.st-nav[data-args*="memory"]').click(); await page.mouse.move(600, 745); await wait(1500); await shot(`memory-${theme}`);
+  }
   if (scene === "threads") {
     await send(split); await has("Three threads are on it"); const r = page.locator("#threads-ribbon"); await r.waitFor();
     await has("asks you", 30000); await wait(5000);
     await r.locator(".pr-bar").click(); await wait(900); await page.mouse.move(700, 890); await shot(`threads-${theme}`);
+    // The highlight boxes for Threads.tsx, in percent of the picture.
+    console.log(await page.evaluate(() => [...document.querySelectorAll("#threads-ribbon .tr-item, #threads-ribbon .tr-row, #question, .question, [class*=question]")].map((e) => { const r = e.getBoundingClientRect(); return [e.className || e.id, (e.textContent ?? "").slice(0, 24), ...[r.x / innerWidth, r.y / innerHeight, r.width / innerWidth, r.height / innerHeight].map((v) => +(v * 100).toFixed(1))].join(" | "); }).join("\n")));
   }
   if (scene === "foundry") {
     await send("/foundry " + make); const chip = page.locator("#conversation .fd-chip").first(); await chip.waitFor({ timeout: 25000 }); await wait(2500); await shot("foundry-chat");

@@ -50,7 +50,7 @@ h2 {
   text-wrap: balance;
 }
 .h1 {
-  font-size: clamp(2.6rem, 6.7vw, 6.1rem);
+  font-size: clamp(2.65rem, 6.3vw, 5.9rem);
   line-height: 0.98;
 }
 .h2 {
@@ -60,13 +60,23 @@ h2 {
 p {
   text-wrap: pretty;
 }
+.link {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  transition: text-underline-offset 0.2s;
+}
+.link:hover {
+  text-underline-offset: 7px;
+}
 .wrap {
   margin-inline: auto;
   max-width: 1360px;
   padding-inline: clamp(20px, 4vw, 48px);
 }
 
-/* A capture of the app. On a phone it moves in on the chat, so the words stay readable. */
+/* A capture of the app. On a phone it moves in on the part that matters, so the words stay readable. */
 .shot {
   position: relative;
   overflow: hidden;
@@ -74,24 +84,46 @@ p {
   background: var(--color-night);
   aspect-ratio: 16 / 10;
 }
+.window {
+  box-shadow:
+    0 0 0 1px rgb(12 15 26 / 0.12),
+    0 2px 6px rgb(12 15 26 / 0.14),
+    0 40px 70px -30px rgb(12 15 26 / 0.5);
+}
 .shot > .film {
   position: absolute;
   inset: 0;
 }
-.shot img {
+.shot img,
+.shot video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
+/* The bottom of a quiet chat is empty, so this one is cut short. */
+.shot.top {
+  aspect-ratio: 16 / 8.2;
+}
+.shot.top > img {
+  height: auto;
+}
+@media (min-width: 1024px) {
+  /* The picture runs off the right edge of the screen. */
+  .bleed {
+    margin-right: calc(-1 * max(clamp(20px, 4vw, 48px), (100vw - 1360px) / 2 + 48px) - 24px);
+  }
+}
 @media (max-width: 700px) {
-  .shot.chat,
-  .shot.site {
+  .shot.chat {
     aspect-ratio: 10 / 10.8;
+  }
+  .shot.film {
+    aspect-ratio: 10 / 12;
   }
   .shot.chat > .film,
   .shot.chat > img,
-  .shot.site > img {
+  .shot > video {
     height: auto;
     max-width: none;
     aspect-ratio: 16 / 10;
@@ -101,23 +133,14 @@ p {
     inset: 0 auto auto -35%;
     width: 176%;
   }
-  .shot.site > .on-chat {
-    inset: auto auto 0 -45%;
-    width: 232%;
+  .shot > video {
+    inset: auto auto 0 0;
+    width: 208%;
+    transition: transform 0.9s cubic-bezier(0.5, 0, 0.2, 1);
+    transform: translateX(-5.8%);
   }
-  .shot.site > .on-site {
-    inset: 0 auto auto -146%;
-    width: 246%;
-  }
-}
-
-.fill {
-  transform-origin: 0 50%;
-  animation: fill linear both;
-}
-@keyframes fill {
-  from {
-    transform: scaleX(0);
+  .shot > video[data-focus="site"] {
+    transform: translate(-51.9%, 7.7%);
   }
 }
 
