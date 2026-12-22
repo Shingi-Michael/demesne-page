@@ -1,10 +1,11 @@
 import { MotionConfig } from "motion/react";
 import Nav from "./components/Nav";
 import Hero from "./components/Hero";
-import HowItWorks from "./components/HowItWorks";
-import More from "./components/More";
+import Threads from "./components/Threads";
+import Foundry from "./components/Foundry";
 import Models from "./components/Models";
-import Safety from "./components/Safety";
+import Permissions from "./components/Permissions";
+import Reach from "./components/Reach";
 import Footer from "./components/Footer";
 import { useRepoInfo } from "./lib";
 
@@ -15,12 +16,13 @@ export default function App() {
       <Nav info={info} />
       <main className="overflow-x-clip">
         <Hero info={info} />
-        <HowItWorks />
-        <More />
+        <Threads />
+        <Permissions />
+        <Foundry />
         <Models />
-        <Safety />
-        <Footer />
+        <Reach />
       </main>
+      <Footer />
     </MotionConfig>
   );
 }

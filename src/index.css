@@ -1,145 +1,106 @@
 @import "tailwindcss";
 
 @theme {
-  --color-space: #05060a;
-  --color-panel: #0b0d13;
-  --color-raised: #12151d;
-  --color-ink: #eef1f6;
-  --color-mute: #a4adbd;
-  --color-dim: #8b93a1;
-  --color-lav: #d5dbf0;
-  --color-acc: #a9c4ff;
-  --color-warm: #f0cd96;
-  --color-ok: #7ee2a8;
-  --color-bad: #ff8f8f;
-  --color-amber: #ffcf7a;
-  --color-ring: #e3cfa9;
-  --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
+  --color-paper: #e9edf2;
+  --color-sheet: #f7f9fb;
+  --color-ink: #0b0f17;
+  --color-mute: #4c5768;
+  --color-hair: #cbd3de;
+  --color-night: #07080c;
+  --color-star: #e8ecf4;
+  --color-dust: #9aa4b6;
+  --color-seam: #232833;
+  --color-link: #2f57bd;
+  /* The app's own thread lights: working, asks you, ready. */
+  --color-work: #8fb0ff;
+  --color-asks: #e9b65c;
+  --color-ready: #62cc8e;
+  --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 }
 
 html {
-  background: var(--color-space);
+  background: var(--color-paper);
   color: var(--color-ink);
   scroll-behavior: smooth;
+  scroll-padding-top: 72px;
   -webkit-font-smoothing: antialiased;
 }
-
 body {
   font-family: var(--font-sans);
-  font-feature-settings: "cv11", "ss01";
+  font-size: 17px;
+  line-height: 1.55;
 }
-
 ::selection {
-  background: color-mix(in srgb, var(--color-acc) 35%, transparent);
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-acc);
-  outline-offset: 3px;
-}
-
-/* Display type. */
-.grad {
+  background: #b9cbf7;
   color: var(--color-ink);
 }
+:focus-visible {
+  outline: 2px solid #4d7bf0;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
 
-/* Cards: a hairline on a faint fill. */
-.card {
+h1,
+h2 {
+  font-weight: 640;
+  letter-spacing: -0.038em;
+  text-wrap: balance;
+}
+.h1 {
+  font-size: clamp(2.6rem, 6.7vw, 6.1rem);
+  line-height: 0.98;
+}
+.h2 {
+  font-size: clamp(2.1rem, 4.7vw, 4.1rem);
+  line-height: 1.02;
+}
+p {
+  text-wrap: pretty;
+}
+.wrap {
+  margin-inline: auto;
+  max-width: 1360px;
+  padding-inline: clamp(20px, 4vw, 48px);
+}
+
+/* A capture of the app. On a phone it moves in on the chat, so the words stay readable. */
+.shot {
   position: relative;
-  border: 1px solid rgb(255 255 255 / 0.08);
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.025);
-  transition:
-    border-color 0.25s,
-    transform 0.25s;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--color-night);
+  aspect-ratio: 16 / 10;
 }
-.card:hover {
-  border-color: rgb(255 255 255 / 0.18);
-}
-.card.warn {
-  border-color: rgb(255 207 122 / 0.35);
-  background: linear-gradient(180deg, rgb(255 207 122 / 0.1), rgb(255 207 122 / 0.02));
-}
-.card.warn:hover {
-  border-color: rgb(255 207 122 / 0.6);
-}
-
-/* The sky: two quiet layers of stars. */
-.stars,
-.stars-b {
-  background-image:
-    radial-gradient(1px 1px at 24px 36px, rgb(255 255 255 / 0.85), transparent 100%),
-    radial-gradient(1px 1px at 150px 92px, rgb(255 255 255 / 0.5), transparent 100%),
-    radial-gradient(1.4px 1.4px at 96px 170px, rgb(213 219 240 / 0.8), transparent 100%),
-    radial-gradient(1px 1px at 210px 250px, rgb(255 255 255 / 0.4), transparent 100%),
-    radial-gradient(1.6px 1.6px at 310px 60px, rgb(255 232 200 / 0.7), transparent 100%);
-  background-size:
-    233px 233px,
-    311px 311px,
-    389px 389px,
-    457px 457px,
-    541px 541px;
-}
-.stars-b {
-  background-position:
-    120px 80px,
-    60px 200px,
-    260px 40px,
-    30px 130px,
-    180px 300px;
-  opacity: 0.35;
-}
-.fade-down {
-  mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
-}
-.fade-up {
-  mask-image: linear-gradient(0deg, transparent 0%, #000 70%);
-}
-.fade-sides {
-  mask-image: linear-gradient(90deg, transparent 0%, #000 26%, #000 74%, transparent 100%);
-}
-
-/* The planet's limb: a huge dark disc with a lit edge. */
-.horizon {
+.shot > .film {
   position: absolute;
-  left: 50%;
-  width: 2800px;
-  height: 2800px;
-  margin-left: -1400px;
-  border-radius: 50%;
-  border: 1px solid rgb(255 240 220 / 0.7);
-  background: radial-gradient(closest-side, #05060a 97%, #0c1120 100%);
-  box-shadow:
-    0 -2px 6px rgb(255 244 228 / 0.55),
-    0 -22px 60px -8px rgb(240 205 150 / 0.3),
-    0 -70px 160px -24px rgb(169 196 255 / 0.22),
-    inset 0 26px 50px -22px rgb(240 205 150 / 0.3);
+  inset: 0;
 }
-/* A hairline that fades out at both ends, between sections. */
-.rule {
-  height: 1px;
-  background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.16), rgb(255 255 255 / 0));
+.shot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
-
-/* The tour's active tab fills while it waits to move on. */
-.tour-fill {
-  transform: scaleX(0);
-  animation: tour-fill linear forwards;
-}
-@keyframes tour-fill {
-  to {
-    transform: scaleX(1);
+@media (max-width: 700px) {
+  .shot.chat {
+    aspect-ratio: 10 / 12.6;
+  }
+  .shot.chat > .film {
+    inset: 0 auto auto -53.5%;
+    width: 202%;
+    aspect-ratio: 16 / 10;
   }
 }
 
-@keyframes caret {
-  50% {
-    opacity: 0;
-  }
+.fill {
+  transform-origin: 0 50%;
+  animation: fill linear both;
 }
-.caret {
-  animation: caret 1s steps(1) infinite;
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -151,6 +112,5 @@ body {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
   }
 }

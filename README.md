@@ -5,13 +5,15 @@ The landing page for [Demesne](https://github.com/Shingi-Michael/demesne-cli), l
 
 Vite + React + TypeScript, Tailwind CSS 4 and Motion.
 
-Every picture of the app is a real capture from `demesne-cli/docs/assets` (2560×1600, saved
-as WebP into `public/assets`); the page never draws its own imitation of the interface. The
-stars and the planet's horizon in the closing section are CSS. When the app's look changes, re-export:
+Every picture of the app is a capture of the real Electron app running a scripted demo; the
+page never draws its own version of the interface. `scripts/shoot-site.ts` takes them. Copy it
+into `scripts/` of a `demesne-cli` checkout, then:
 
-| Page asset | Source in `demesne-cli/docs/assets` |
-| --- | --- |
-| `demesne-ask.webp` | `demesne-ask.png` (the tour's highlight boxes in `HowItWorks.tsx` are percentages of this picture) |
+    bun install && bun scripts/prepare-desktop.ts
+    xvfb-run -a -s "-screen 0 2880x1800x24" bun scripts/shoot-site.ts shots turn     # also: threads, foundry
+
+Save the PNGs as WebP into `public/assets`. The highlight boxes in `Threads.tsx` are
+percentages of `threads.webp`, so check them after a retake.
 
 ```sh
 npm install
