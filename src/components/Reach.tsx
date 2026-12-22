@@ -12,13 +12,13 @@ const tools = [
 
 export default function Reach() {
   return (
-    <section className="wrap pb-24 sm:pb-36">
+    <section className="wrap py-24 sm:py-36">
       <Rise>
         <h2 className="h2 max-w-[12em]">And what it can reach.</h2>
       </Rise>
       <Rise className="mt-12 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {tools.map(([name, text, href]) => (
-          <a key={name} href={doc(href)} className="group block">
+          <a key={name} href={doc(href)} className="group block border-t-2 border-ink pt-5">
             <span className="text-xl font-semibold tracking-[-0.02em] underline-offset-4 group-hover:underline">{name}</span>
             <span className="mt-1.5 block max-w-[24em] text-mute">{text}</span>
           </a>

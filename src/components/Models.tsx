@@ -11,25 +11,27 @@ const sources = [
 
 export default function Models() {
   return (
-    <section id="models" className="wrap py-24 sm:py-36">
+    <section id="models" className="bg-forest text-white">
+      <div className="wrap py-24 sm:py-36">
       <Rise className="grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:items-end">
         <h2 className="h2 max-w-[10em]">Bring the model you already have.</h2>
-        <p className="text-[19px] leading-[1.5] text-mute">Pick one for each chat, and switch in the middle if it isn’t up to the job.</p>
+        <p className="text-[19px] leading-[1.5] text-white/80">Pick one for each chat, and switch in the middle if it isn’t up to the job.</p>
       </Rise>
       <Rise className="mt-14">
         <ul>
           {sources.map(([name, text, pays]) => (
-            <li key={name} className="grid gap-x-10 gap-y-1 border-t border-hair py-6 first:border-ink md:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,3fr)] md:items-baseline">
+            <li key={name} className="grid gap-x-10 gap-y-1 border-t border-white/25 py-6 first:border-white md:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,3fr)] md:items-baseline">
               <span className="text-[clamp(1.4rem,2.3vw,1.9rem)] leading-tight font-semibold tracking-[-0.03em]">{name}</span>
-              <span className="text-mute">{text}</span>
-              <span className="text-[15px] font-medium md:text-right">{pays}</span>
+              <span className="text-white/80">{text}</span>
+              <span className="text-[15px] font-semibold text-asks md:text-right">{pays}</span>
             </li>
           ))}
         </ul>
-        <a href={doc("docs/authentication.md")} className="mt-4 inline-block font-medium text-link underline-offset-4 hover:underline">
+        <a href={doc("docs/authentication.md")} className="mt-4 inline-block font-semibold underline underline-offset-4">
           Set up a model
         </a>
       </Rise>
+      </div>
     </section>
   );
 }

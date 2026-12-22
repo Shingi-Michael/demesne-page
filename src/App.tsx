@@ -3,6 +3,7 @@ import Nav from "./components/Nav";
 import Hero from "./components/Hero";
 import Threads from "./components/Threads";
 import Foundry from "./components/Foundry";
+import Themes from "./components/Themes";
 import Models from "./components/Models";
 import Permissions from "./components/Permissions";
 import Reach from "./components/Reach";
@@ -19,6 +20,7 @@ export default function App() {
         <Threads />
         <Permissions />
         <Foundry />
+        <Themes />
         <Models />
         <Reach />
       </main>

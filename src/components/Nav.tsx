@@ -8,6 +8,7 @@ const links = [
   ["#threads", "Threads"],
   ["#permissions", "Permissions"],
   ["#foundry", "Foundry"],
+  ["#themes", "Themes"],
   ["#models", "Models"],
   [doc("docs/README.md"), "Docs"],
 ];

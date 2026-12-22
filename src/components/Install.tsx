@@ -10,7 +10,7 @@ export default function Install({ dark = false }: { dark?: boolean }) {
       <a
         href={RELEASES}
         className={`flex h-[52px] flex-none items-center justify-center rounded-[10px] px-6 font-semibold transition-colors ${
-          dark ? "bg-star text-ink hover:bg-white" : "bg-ink text-white hover:bg-[#232b3a]"
+          dark ? "bg-asks text-ink hover:bg-white" : "bg-ink text-white hover:bg-[#232b3a]"
         }`}
       >
         {os ? `Download for ${os}` : "Download Demesne"}
@@ -19,11 +19,11 @@ export default function Install({ dark = false }: { dark?: boolean }) {
         onClick={copy}
         aria-label={copied ? "Install command copied" : "Copy the install command"}
         className={`group flex h-[52px] min-w-0 flex-none items-center sm:flex-1 gap-3 rounded-[10px] border px-4 text-left font-mono text-[13px] transition-colors ${
-          dark ? "border-seam text-dust hover:border-dust" : "border-hair bg-sheet text-mute hover:border-mute"
+          dark ? "border-white/40 text-white/85 hover:border-white" : "border-transparent bg-white text-mute hover:border-ink"
         }`}
       >
         <span className="min-w-0 flex-1 truncate">{INSTALL}</span>
-        <span className={`flex flex-none items-center gap-1.5 font-sans text-sm font-semibold ${dark ? "text-star" : "text-ink"}`} aria-live="polite">
+        <span className={`flex flex-none items-center gap-1.5 font-sans text-sm font-semibold ${dark ? "text-white" : "text-ink"}`} aria-live="polite">
           {copied ? <Check size={15} /> : <Copy size={15} />}
           {copied ? "Copied" : "Copy"}
         </span>

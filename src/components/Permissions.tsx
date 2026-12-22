@@ -1,5 +1,5 @@
 import Rise from "./Rise";
-import { doc } from "../lib";
+import { asset, doc } from "../lib";
 
 /** The composer's five modes, in the app's own words. */
 const modes = [
@@ -19,6 +19,14 @@ export default function Permissions() {
           <p className="mt-6 max-w-[27em] text-[19px] leading-[1.5] text-mute">
             One word in the composer decides what needs your OK. Change it in the middle of a chat with a click.
           </p>
+          <img
+            src={asset("approve.webp")}
+            alt="The approval bar in Demesne: Edit index.html, with Allow, Always and Deny, and the diff underneath"
+            width={1060}
+            height={720}
+            loading="lazy"
+            className="mt-10 w-full rounded-[14px]"
+          />
         </Rise>
         <Rise delay={0.08}>
           <dl>
@@ -29,12 +37,12 @@ export default function Permissions() {
               </div>
             ))}
           </dl>
-          <div className="mt-6 rounded-xl bg-sheet p-6 sm:p-7">
+          <div className="mt-6 rounded-xl bg-asks p-6 sm:p-7">
             <p className="font-semibold">Know this before a big job</p>
-            <p className="mt-1.5 text-mute">
+            <p className="mt-1.5">
               Commands run as your user, not in a sandbox. Threads and scheduled chats work without asking. Pushing,
               opening pull requests and publishing still need your OK.{" "}
-              <a href={doc("SECURITY.md")} className="font-medium text-link underline-offset-4 hover:underline">
+              <a href={doc("SECURITY.md")} className="font-semibold underline underline-offset-4">
                 Security details
               </a>
             </p>

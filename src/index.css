@@ -1,20 +1,22 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #e9edf2;
-  --color-sheet: #f7f9fb;
-  --color-ink: #0b0f17;
-  --color-mute: #4c5768;
-  --color-hair: #cbd3de;
+  --color-paper: #ffffff;
+  --color-sheet: #f3f5f9;
+  --color-ink: #0c0f1a;
+  --color-mute: #4b5366;
+  --color-hair: #d9dee8;
   --color-night: #07080c;
-  --color-star: #e8ecf4;
-  --color-dust: #9aa4b6;
-  --color-seam: #232833;
-  --color-link: #2f57bd;
-  /* The app's own thread lights: working, asks you, ready. */
-  --color-work: #8fb0ff;
-  --color-asks: #e9b65c;
-  --color-ready: #62cc8e;
+  --color-link: #2340e8;
+  /* The page's fields. The first three are the app's own lights: working, asks you, ready. */
+  --color-work: #8badff;
+  --color-asks: #ffc21a;
+  --color-ready: #5bd88f;
+  --color-pink: #ff9ccb;
+  --color-mint: #9be8b4;
+  --color-tomato: #ff6a3d;
+  --color-forest: #0a4f37;
+  --color-cobalt: #2340e8;
   --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 }
@@ -32,11 +34,11 @@ body {
   line-height: 1.55;
 }
 ::selection {
-  background: #b9cbf7;
+  background: #ffc21a;
   color: var(--color-ink);
 }
 :focus-visible {
-  outline: 2px solid #4d7bf0;
+  outline: 2px solid currentColor;
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -83,13 +85,29 @@ p {
   height: 100%;
 }
 @media (max-width: 700px) {
-  .shot.chat {
-    aspect-ratio: 10 / 12.6;
+  .shot.chat,
+  .shot.site {
+    aspect-ratio: 10 / 10.8;
   }
-  .shot.chat > .film {
-    inset: 0 auto auto -53.5%;
-    width: 202%;
+  .shot.chat > .film,
+  .shot.chat > img,
+  .shot.site > img {
+    height: auto;
+    max-width: none;
     aspect-ratio: 16 / 10;
+  }
+  .shot.chat > .film,
+  .shot.chat > img {
+    inset: 0 auto auto -35%;
+    width: 176%;
+  }
+  .shot.site > .on-chat {
+    inset: auto auto 0 -45%;
+    width: 232%;
+  }
+  .shot.site > .on-site {
+    inset: 0 auto auto -146%;
+    width: 246%;
   }
 }
 
