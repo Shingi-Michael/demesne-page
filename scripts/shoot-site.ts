@@ -53,6 +53,13 @@ const index = `<!doctype html>
 ${stalls.map(([n, d, a, bg, x, y, veg]) => `  <article class="stall" data-veg="${veg}" style="background:${bg};color:${dark(bg) ? "#fff1d6" : ink}">${pic(a, x, y)}<div><b>${n}</b>${d}</div></article>`).join("\n")}
 </main>
 `;
+const shell = (title: string, extra: string, body: string) => `<!doctype html>\n<title>${title}</title>\n<meta name="viewport" content="width=device-width">\n<link rel="stylesheet" href="style.css">\n<style>${extra}</style>\n${body}\n`;
+const es: [string, string][] = [["Fideos Lentos", "Hechos a mano"], ["Maíz y Lima", "A la parrilla"], ["Dos Tacos", "Al pastor"], ["Carro de Mango", "Cortado al momento"], ["Brasa", "Brochetas"], ["Té de Perlas", "Avena o leche"], ["Club del Bollo", "Cerdo, setas"], ["Hierro y Masa", "Gofres"], ["Polos Helados", "Seis sabores"]];
+const esPage = shell("Mercado Nocturno", "body{background:#ff9ccb}h1{font-size:52px}", `<header><h1>Mercado<br>Nocturno</h1><p>Viernes, 18 a 23<br>Calle Canal</p></header><main class="stalls">${stalls.map(([, , a, bg, x, y], n) => `<article class="stall" style="background:${bg === "#ff9ccb" ? "#ffc21a" : bg};color:${dark(bg) ? "#fff1d6" : ink}">${pic(a, x, y)}<div><b>${es[n]![0]}</b>${es[n]![1]}</div></article>`).join("")}</main>`);
+const open_: [number, number][] = [[0, 100], [0, 70], [20, 100], [0, 55], [30, 100], [0, 100], [10, 80], [40, 100], [0, 90]];
+const hoursPage = shell("Opening hours", "body{background:#2a45f5;color:#fff1d6}.h{padding:0 24px 24px}.r{display:grid;grid-template-columns:128px 1fr;align-items:center;height:53px;border-top:2px solid #ffffff2e}.r b{font-size:15px}.t{position:relative;height:30px}.t i{position:absolute;inset:0 auto 0 0;border-radius:9px}.k{display:flex;justify-content:space-between;padding:0 0 10px 128px;font-size:13px}", `<header><h1>Opening<br>hours</h1><p>Friday night<br>Canal Street</p></header><div class="h"><div class="k"><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span></div>${stalls.map(([n, , , bg], i) => `<div class="r"><b>${n}</b><div class="t"><i style="left:${open_[i]![0]}%;width:${open_[i]![1] - open_[i]![0]}%;background:${bg === "#2a45f5" ? "#ffc21a" : bg === ink ? "#8fe0a8" : bg}"></i></div></div>`).join("")}</div>`);
+const spots: [number, number][] = [[6, 5], [38, 1], [70, -3], [2, 40], [34, 36], [66, 32], [10, 72], [42, 68], [74, 64]];
+const mapPage = shell("Stall map", "body{background:#0a7d4f;color:#fff1d6}.m{position:relative;height:560px;margin:0 24px;overflow:hidden;border-radius:14px;background:#0f9660}.m:before{content:'';position:absolute;left:-10%;right:-10%;top:168px;height:46px;background:#8fd8ff;transform:rotate(-6deg)}.m:after{content:'';position:absolute;left:-10%;right:-10%;top:352px;height:40px;background:#ffe39a;transform:rotate(-6deg)}.s{position:absolute;width:24%;aspect-ratio:1;border-radius:14px;padding:9px;z-index:1}.s svg{width:100%;height:100%}", `<header><h1>Stall<br>map</h1><p>Nine stalls<br>Canal Street</p></header><div class="m">${stalls.map(([, , a, bg, x, y], i) => `<div class="s" style="left:${spots[i]![0]}%;top:${spots[i]![1] + 6}%;background:${bg === "#0a7d4f" ? "#ffc21a" : bg}">${pic(a, bg === "#0a7d4f" ? "#ff4b2b" : x, y)}</div>`).join("")}</div>`);
 const filter = `<nav class="filter">
   <button aria-pressed="true">All stalls</button>
   <button aria-pressed="false">Vegetarian</button>
@@ -87,9 +94,15 @@ const call = (name: string, input: unknown, id: string) => [{ type: "tool_call_d
 const say = (text: string) => [{ type: "text_delta", delta: text }, { type: "finish", reason: "stop" }] as any[];
 
 let workspace = "";
-const types: Record<string, string> = { html: "text/html", css: "text/css", js: "text/javascript" };
+const types: Record<string, string> = { html: "text/html; charset=utf-8", css: "text/css", js: "text/javascript" };
 const site = Bun.serve({ port: 0, hostname: "127.0.0.1", async fetch(r) {
-  const name = new URL(r.url).pathname.slice(1) || "index.html", file = Bun.file(join(workspace, name));
+  let name = new URL(r.url).pathname.slice(1) || "index.html", root = workspace;
+  // A thread's page is served from its own worktree: /<its branch>/page.html
+  if (name.includes("/")) {
+    const [branch, ...rest] = name.split("/"), trees = execFileSync("git", ["-C", workspace, "worktree", "list", "--porcelain"], { encoding: "utf8" }).split("\n\n");
+    root = trees.find((t) => t.includes(`thread/${branch}`))?.match(/^worktree (.*)$/m)?.[1] ?? workspace; name = rest.join("/");
+  }
+  const file = Bun.file(join(root, name));
   return await file.exists() ? new Response(file, { headers: { "Content-Type": types[name.split(".").pop()!] ?? "text/plain" } }) : new Response("Not found", { status: 404 });
 } });
 const base = `http://localhost:${site.port}/`;
@@ -115,21 +128,35 @@ const f = await fixture({
       say("The page now has a **Vegetarian** filter. I clicked it: five of the nine stalls stay, and **All stalls** brings the rest back.\n\n```js\nconst show = (onlyVeg) => {\n  for (const stall of document.querySelectorAll(\".stall\"))\n    stall.hidden = onlyVeg && stall.dataset.veg !== \"true\";\n};\n```\n\nIt reads the `data-veg` mark each stall already had, so a new stall needs no extra work.\n"),
     ][Math.min(n, 5)]!;
     else if (user.includes(split)) ev = n === 0 ? call("start_threads", { threads: [
-      { title: "Opening hours", brief: "JOB-A Add hours.js with each stall's hours.", files: ["hours.js"] },
-      { title: "Spanish version", brief: "JOB-B Add es.html, the page in Spanish.", files: ["es.html"] },
-      { title: "Stall map", brief: "JOB-C Add map.html with the stalls on Canal Street.", files: ["map.html"] },
+      { title: "Opening hours", brief: "Add hours.html: when each stall is open, as a chart of the evening.", files: ["hours.html"] },
+      { title: "Spanish version", brief: "Add es.html: the whole page in Spanish, same stalls and prices.", files: ["es.html"] },
+      { title: "Stall map", brief: "Add map.html: a map of Canal Street with every stall on it.", files: ["map.html"] },
     ] }, "t1") : say("Three threads are on it, each in its own copy of the project. I'll check each one against its brief when it comes back.");
-    else if (user.includes("JOB-A")) ev = n === 0 ? call("write_file", { path: "hours.js", content: "export const hours = { open: '18:00', close: '23:00' };\n" }, "h1") : n === 1 ? call("run_command", { argv: ["sh", "-c", `while [ ! -f '${hold}' ]; do sleep 0.2; done`] }, "h2") : say("Done.");
-    else if (user.includes("JOB-B")) ev = n === 0 ? call("write_file", { path: "es.html", content: index.replace("Night<br>Market", "Mercado<br>Nocturno").replace("Fridays, 6 to 11", "Viernes, 18 a 23") }, "s1") : say("The Spanish page is in es.html.");
-    else if (user.includes("JOB-C")) ev = n === 0 ? call("ask_user", { questions: [{ question: "Which way should the map face?", reason: "Canal Street runs east to west, and people arrive from both ends.", suggestions: ["North at the top", "The way you walk in"] }] }, "q1") : say("Written.");
+    else if (user.includes("Add hours.html")) ev = [
+      call("write_file", { path: "hours.html", content: hoursPage }, "h1"),
+      call("browser", { action: "open", url: `${base}opening-hours/hours.html` }, "h2"),
+      [{ type: "text_delta", delta: "Every stall has a bar for its evening. Checking the times against the vendor list now." }, ...call("run_command", { argv: ["bun", "check-hours.js"] }, "h3")],
+      say("Done."),
+    ][Math.min(n, 3)]!;
+    else if (user.includes("Add es.html")) ev = [
+      call("write_file", { path: "es.html", content: esPage }, "s1"),
+      call("browser", { action: "open", url: `${base}spanish-version/es.html` }, "s2"),
+      say("The Spanish page is ready in `es.html`.\n\n- Every stall name and line is translated.\n- **Mercado Nocturno** fits the headline at the same size.\n- The English page is untouched.\n"),
+    ][Math.min(n, 2)]!;
+    else if (user.includes("Add map.html")) ev = [
+      call("write_file", { path: "map.html", content: mapPage }, "m1"),
+      call("browser", { action: "open", url: `${base}stall-map/map.html` }, "m2"),
+      call("ask_user", { questions: [{ question: "Which way should the map face?", reason: "Canal Street runs east to west, and people arrive from both ends.", suggestions: ["North at the top", "The way you walk in"] }] }, "q1"),
+      say("Written."),
+    ][Math.min(n, 3)]!;
     else if (user.includes(make)) ev = n === 0 ? call("foundry_save", { title: "Night Market poster", kind: "html", description: "A street poster for the Friday market.", note: "First take", source: poster, surface: { frame: "part", width: 720, height: 780, title: "Night Market poster" }, why: { direction: "Flat shapes from the market's own page, one idea per poster.", look_at: "The bowl: it reads from across the street.", starts_from: "new", dropped: "Photos of food.", walkthrough: ["Big bowl", "Nine stalls", "One popsicle"].map((option) => ({ option, what: "A poster built on one picture.", parts: [{ name: "Picture", says: "What the market sells." }, { name: "Name", says: "Night Market, as large as it goes." }], why: "It reads from across the street.", differs: "The picture that carries it." })) } }, "f1") : say("Three directions. I'd print **Big bowl**: it reads from across the street. Tell me what to change.");
     else if (user.includes(why)) ev = n === 0 ? call("read_file", { path: "style.css" }, "k0") : say("The rows are as tall as the stalls left in them, so hiding four of them moves everything below.\n\n| Filter | Stalls | Rows | Page height |\n| --- | --- | --- | --- |\n| All stalls | 9 | 3 | 860 px |\n| Vegetarian | 5 | 2 | 638 px |\n\nGiving the grid a floor keeps the footer still:\n\n```css\n/* Three rows of 206px, plus the two gaps. */\n.stalls {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  min-height: calc(3 * 206px + 16px);\n}\n```\n\nIt's one line in `style.css`. Want me to **make the change**, or fade the hidden stalls instead?\n");
     else ev = say(/Spanish/.test(user) ? "The Spanish page came back and stayed in its one file, so it is ready for you to merge." : "Ready.");
     for (const e of ev) if (e.type === "text_delta" && e.delta.length > 60) for (const w of e.delta.match(/\S+\s*/g)!) { yield { type: "text_delta", delta: w }; await wait(12); } else yield e;
   },
-} as any, { root: demoRoot, workspaceName: "night-market", ...(scene === "site" ? { browser } : {}) } as any);
+} as any, { root: demoRoot, workspaceName: "night-market", ...(scene === "site" || scene === "threads" ? { browser } : {}) } as any);
 workspace = f.workspace;
-for (const [name, text] of Object.entries({ "index.html": index, "style.css": css })) writeFileSync(join(workspace, name), text);
+for (const [name, text] of Object.entries({ "index.html": index, "style.css": css, "check-hours.js": `while (!(await Bun.file(${JSON.stringify(hold)}).exists())) await Bun.sleep(200);\n` })) writeFileSync(join(workspace, name), text);
 const git = (...v: string[]) => execFileSync("git", ["-C", workspace, ...v], { stdio: "pipe" });
 git("init", "-q", "-b", "main"); git("config", "user.name", "Demo"); git("config", "user.email", "demo@example.com"); git("add", "."); git("commit", "-qm", "Baseline");
 const setTheme = async (name: string) => { const r = await fetch(new URL("/v1/themes", f.server.url), { method: "POST", headers: { Authorization: `Bearer ${f.env.DEMESNE_DAEMON_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify({ action: "select", name }) }); if (!r.ok) console.log("theme", name, r.status, await r.text()); };
@@ -191,11 +218,23 @@ try {
     await r.locator(".pr-bar").click(); await wait(900); await page.mouse.move(700, 890); await shot(`threads-${theme}`);
     // The highlight boxes for Threads.tsx, in percent of the picture.
     console.log(await page.evaluate(() => [...document.querySelectorAll("#threads-ribbon .tr-item, #threads-ribbon .tr-row, #question, .question, [class*=question]")].map((e) => { const r = e.getBoundingClientRect(); return [e.className || e.id, (e.textContent ?? "").slice(0, 24), ...[r.x / innerWidth, r.y / innerHeight, r.width / innerWidth, r.height / innerHeight].map((v) => +(v * 100).toFixed(1))].join(" | "); }).join("\n")));
+    // Each thread's own window, for the 3D scene: the sidebar folded, its page open beside it.
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setBounds({ x: 0, y: 0, width: 1160, height: 800 }));
+    for (const [name, title] of [["work", "Opening hours"], ["asks", "Stall map"], ["ready", "Spanish version"]]) {
+      await page.getByText(title!, { exact: true }).first().click(); await wait(1000);
+      await page.locator("#desktop-toggle-sidebar").click(); await wait(600);
+      if (!(await page.locator("#browser-split").isVisible().catch(() => false))) { await page.locator("#conversation").getByText(/^\d steps?$/).first().click({ timeout: 2000 }).catch(() => {}); await wait(600); await page.locator("#conversation").getByText(/Opened/).first().click({ timeout: 4000 }).catch(() => console.log("no page", name)); }
+      await wait(1800); await page.mouse.move(300, 895); await wait(400); await shot(`thread-${name}`);
+      if (name !== "ready") { await page.locator("#desktop-toggle-sidebar").click(); await wait(500); }
+    }
   }
   if (scene === "foundry") {
     await send("/foundry " + make); const chip = page.locator("#conversation .fd-chip").first(); await chip.waitFor({ timeout: 25000 }); await wait(2500); await shot("foundry-chat");
     await chip.click(); await page.mouse.move(5, 895); await wait(3500); await shot(`foundry-${theme}`);
     for (const o of ["Nine stalls", "One popsicle"]) { await page.locator("#page").getByText(o, { exact: true }).first().click(); await page.mouse.move(5, 895); await wait(1800); await shot(`foundry-${theme}-${o.split(" ")[1]}`); }
+    /* The posters whole: a window tall enough to hold one. Needs a 2400 px high screen. */
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 2300)); await wait(2500);
+    for (const o of ["One popsicle", "Nine stalls", "Big bowl"]) { await page.locator("#page").getByText(o, { exact: true }).first().click(); await page.mouse.move(5, 895); await wait(1500); await shot(`poster-${o.split(" ")[1]}`); }
   }
 } catch (e) { console.log("ERR", String(e).slice(0, 600)); await (await app.firstWindow()).screenshot({ path: join(output, `err-${scene}.png`) }).catch(() => {}); }
 finally { writeFileSync(hold, ""); await app.close(); await f.close().catch(() => {}); site.stop(true); }

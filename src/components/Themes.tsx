@@ -2,6 +2,7 @@ import { useState } from "react";
 import Pic from "./Pic";
 import Rise from "./Rise";
 import { doc } from "../lib";
+import { useStage } from "../three/stage";
 
 /** Themes that ship with the app. `field` is one of the theme's own colours; `chip` is its background. */
 const themes = [
@@ -15,6 +16,7 @@ const themes = [
 
 export default function Themes() {
   const [i, setI] = useState(0);
+  const stage = useStage("themes", { pick: i, list: themes });
   return (
     <section id="themes" data-field={themes[i].field} className="transition-colors duration-500" style={{ backgroundColor: themes[i].field }}>
       <div className="wrap py-24 sm:py-32">
@@ -44,7 +46,7 @@ export default function Themes() {
             </button>
           ))}
         </div>
-        <div className="shot chat mt-8 window top">
+        <div ref={stage} className="shot chat mt-8 window top">
           {themes.map((t, n) => (
             <Pic
               key={t.id}

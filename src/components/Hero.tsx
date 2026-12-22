@@ -3,6 +3,7 @@ import { motion, useInView } from "motion/react";
 import { Pause, Play } from "lucide-react";
 import Install from "./Install";
 import { asset, prefersReducedMotion, RELEASES, type RepoInfo } from "../lib";
+import { useStage } from "../three/stage";
 
 const ease = [0.2, 0.7, 0.2, 1] as const;
 
@@ -19,9 +20,13 @@ export default function Hero({ info }: { info: RepoInfo }) {
   const [play, setPlay] = useState(false);
   const film = useRef<HTMLVideoElement>(null);
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
-  const seen = useInView(film, { amount: 0.3 });
+  const float = useRef<HTMLDivElement>(null);
+  const atTop = useInView(float), below = useInView(film, { amount: 0.3 });
+  const seen = atTop || below;
   const [begun, setBegun] = useState(false);
   const [src, setSrc] = useState<string>();
+  const focus = begun ? steps[i].focus : "site";
+  const stage = useStage("hero", { focus });
 
   useEffect(() => {
     setSrc(asset(window.matchMedia("(max-width: 700px)").matches ? "run-s.mp4" : "run.mp4"));
@@ -61,16 +66,16 @@ export default function Hero({ info }: { info: RepoInfo }) {
   };
 
   return (
-    <section id="top" data-field="#8badff" className="bg-work pt-10 pb-20 sm:pt-14 sm:pb-28">
+    <section id="top" data-field="#8badff" className="bg-work pb-20 sm:pb-28">
       <div className="wrap">
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease }}>
-          <h1 className="h1 max-w-[13.5em]">A coding agent that runs on your machine and answers to you.</h1>
-          <div className="mt-8 grid grid-cols-1 gap-x-16 gap-y-8 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:items-start">
-            <p className="max-w-[31em] text-[19px] leading-[1.5]">
+        <div className="grid grid-cols-1 items-center gap-y-12 pt-8 lg:min-h-[min(calc(100svh-68px),900px)] lg:grid-cols-[minmax(0,6.4fr)_minmax(0,5.6fr)] lg:pt-0 lg:pb-10">
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease }}>
+            <h1 className="h1">A coding agent that runs on your machine and answers to you.</h1>
+            <p className="mt-7 max-w-[29em] text-[19px] leading-[1.5]">
               Demesne reads your project, asks before it edits, and then tries the change to prove it works. Use a model on
               your own hardware or a plan you already pay for.
             </p>
-            <div className="min-w-0">
+            <div className="mt-8 max-w-[600px]">
               <Install />
               <p className="mt-3 text-sm">
                 macOS on Apple silicon, and Linux.{" "}
@@ -80,11 +85,15 @@ export default function Hero({ info }: { info: RepoInfo }) {
                 , MIT licensed.
               </p>
             </div>
+          </motion.div>
+          {/* The window starts here at an angle and settles into the film's place below as you scroll. */}
+          <div ref={float} id="float" aria-hidden>
+            <img src={asset("run-s.webp")} srcSet={`${asset("run-s.webp")} 1280w, ${asset("run.webp")} 2560w`} sizes="(max-width: 1024px) 92vw, 760px" width={2560} height={1600} alt="" fetchPriority="high" />
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div initial={{ opacity: 0, y: 60 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.1, delay: 0.15, ease }} className="mt-10 sm:mt-12">
-          <div id="run" className="shot film window">
+        <div className="mt-14 sm:mt-20">
+          <div id="run" ref={stage} className="shot film window">
             <video
               ref={film}
               src={src}
@@ -98,7 +107,7 @@ export default function Hero({ info }: { info: RepoInfo }) {
               onPlaying={() => setBegun(true)}
               onSeeked={() => (setBegun(true), draw())}
               /* Until it plays, a phone sees the bright half. */
-              data-focus={begun ? steps[i].focus : "site"}
+              data-focus={focus}
               aria-label="A real run in Demesne: someone asks for a vegetarian filter on a food market site, approves the edit, and Demesne clicks the new filter in its browser to check it"
             />
           </div>
@@ -137,7 +146,7 @@ export default function Hero({ info }: { info: RepoInfo }) {
             {play ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
             {play ? "Pause" : "Play the run"}
           </button>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

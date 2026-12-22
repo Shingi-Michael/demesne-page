@@ -50,7 +50,7 @@ h2 {
   text-wrap: balance;
 }
 .h1 {
-  font-size: clamp(2.65rem, 6.3vw, 5.9rem);
+  font-size: clamp(2.65rem, 5.3vw, 5.2rem);
   line-height: 0.98;
 }
 .h2 {
@@ -71,6 +71,8 @@ p {
   text-underline-offset: 7px;
 }
 .wrap {
+  position: relative;
+  z-index: 2;
   margin-inline: auto;
   max-width: 1360px;
   padding-inline: clamp(20px, 4vw, 48px);
@@ -101,6 +103,58 @@ p {
   width: 100%;
   height: 100%;
 }
+/* 3D is drawn between the fields and the words. Until it is ready, and wherever it can't run, the flat pictures show. */
+body {
+  position: relative;
+}
+.gl {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: clip;
+  pointer-events: none;
+}
+.gl canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+#float {
+  perspective: 1700px;
+}
+#float img {
+  width: 118%;
+  max-width: none;
+  height: auto;
+  border-radius: 12px;
+  transform: rotateX(-11deg) rotateY(-28deg) rotateZ(-3deg);
+  box-shadow: 0 60px 90px -30px rgb(12 15 26 / 0.55);
+}
+.shot,
+.shot > *,
+#float img,
+.mark svg {
+  transition: opacity 0.4s;
+}
+.shot[data-live] {
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+.shot.top[data-live] {
+  aspect-ratio: 16 / 10;
+}
+.shot[data-live] > *,
+#float[data-live] img,
+.mark[data-live] svg {
+  opacity: 0 !important;
+}
+.mark svg {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+}
 /* The bottom of a quiet chat is empty, so this one is cut short. */
 .shot.top {
   aspect-ratio: 16 / 8.2;
@@ -120,6 +174,12 @@ p {
   }
   .shot.film {
     aspect-ratio: 10 / 12;
+  }
+  .shot.film[data-live] {
+    aspect-ratio: 10 / 13.4;
+  }
+  .shot.chat[data-live] {
+    aspect-ratio: 10 / 8.6;
   }
   .shot.chat > .film,
   .shot.chat > img,

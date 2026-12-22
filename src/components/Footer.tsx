@@ -1,6 +1,7 @@
 import Install from "./Install";
 import Logo from "./Logo";
 import { doc, REPO } from "../lib";
+import { useStage } from "../three/stage";
 
 const links = [
   ["Docs", doc("docs/README.md")],
@@ -11,10 +12,16 @@ const links = [
 ];
 
 export default function Footer() {
+  const stage = useStage("logo");
   return (
     <footer data-field="#2340e8" data-dark className="bg-cobalt text-white">
       <div className="wrap pt-24 pb-10 sm:pt-32">
-        <h2 className="h1 max-w-[9em]">Open a project and ask for something.</h2>
+        <div className="grid items-center gap-x-12 gap-y-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
+          <h2 className="h1 max-w-[9em]">Open a project and ask for something.</h2>
+          <div ref={stage} className="mark h-[230px] sm:h-[340px] lg:h-[420px]">
+            <Logo size={300} dark />
+          </div>
+        </div>
         <div className="mt-12">
           <Install dark />
         </div>

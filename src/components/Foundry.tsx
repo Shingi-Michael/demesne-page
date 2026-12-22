@@ -2,6 +2,7 @@ import { useState } from "react";
 import Pic from "./Pic";
 import Rise from "./Rise";
 import { doc } from "../lib";
+import { useStage } from "../three/stage";
 
 /** Three real options from one Foundry answer, each with the field it sits on. */
 const options = [
@@ -12,6 +13,7 @@ const options = [
 
 export default function Foundry() {
   const [i, setI] = useState(0);
+  const stage = useStage("foundry", { pick: i });
   return (
     <section id="foundry" data-field={options[i].field} className="transition-colors duration-500" style={{ backgroundColor: options[i].field }}>
       <div className="wrap grid items-center gap-x-16 gap-y-12 py-24 sm:py-32 lg:grid-cols-[minmax(0,3.6fr)_minmax(0,8.4fr)]">
@@ -39,7 +41,7 @@ export default function Foundry() {
           </a>
         </Rise>
         <Rise delay={0.08} className="bleed">
-          <div className="shot window">
+          <div ref={stage} className="shot window">
             {options.map((o, n) => (
               <Pic
                 key={o.img}
