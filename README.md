@@ -32,6 +32,25 @@ those times, less what you trim from the front, are `steps` in `Hero.tsx`. Pictu
 `public/assets`, each with a half-size `-s` file. The highlight boxes in `Threads.tsx` are printed
 by the `threads` scene.
 
+## The film
+
+`film/` makes the launch film on the page. It uses the same 3D parts and captures, and nothing is
+filmed live: `film.ts` can draw any frame by its number, and `score.ts` writes the music and sounds
+on the same beat count. To make it again, with ffmpeg and Playwright installed:
+
+    npm run dev
+    mkdir -p /tmp/tape && ffmpeg -i public/assets/run.mp4 -q:v 2 /tmp/tape/%04d.jpg
+    node film/render.mjs out stills 200,900,1700   # look at a few frames first
+    node film/render.mjs out                       # all of them; split the range to go faster
+    node film/render.mjs out sound
+    ffmpeg -framerate 60 -i out/%05d.jpg -i out/score.wav -c:v libx264 -crf 25 -preset slow \
+      -pix_fmt yuv420p -vf scale=out_color_matrix=bt709:out_range=tv -colorspace bt709 \
+      -color_primaries bt709 -color_trc iec61966-2-1 -c:a aac -b:a 160k -shortest \
+      -movflags +faststart public/assets/film.mp4
+
+`film-s.mp4` is the same at 960 x 540, for phones. `cues` in `Film.tsx` are the film's background
+colours, so the top bar can follow them.
+
 ## Working on it
 
 ```sh

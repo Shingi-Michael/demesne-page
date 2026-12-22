@@ -7,6 +7,7 @@ import Themes from "./components/Themes";
 import Models from "./components/Models";
 import Permissions from "./components/Permissions";
 import Reach from "./components/Reach";
+import Film, { FilmPlayer } from "./components/Film";
 import Footer from "./components/Footer";
 import { useRepoInfo } from "./lib";
 
@@ -23,8 +24,10 @@ export default function App() {
         <Themes />
         <Models />
         <Reach />
+        <Film />
       </main>
       <Footer />
+      <FilmPlayer />
     </MotionConfig>
   );
 }

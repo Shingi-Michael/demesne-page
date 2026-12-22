@@ -4,7 +4,7 @@ import type { Kit, Scene3D } from "./engine";
 import { damp, roundedRect, Shadow } from "./parts";
 
 /** The d. mark from Logo.tsx, as an object: same numbers, given depth. */
-export async function logo(_kit: Kit, _entry: Entry): Promise<Scene3D> {
+export async function logo(_kit: Kit, _entry: Entry): Promise<Scene3D & { pose: (x: number, y: number, s: number, rx: number, ry: number) => void }> {
   const group = new THREE.Group(), mark = new THREE.Group();
   const white = new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.5, emissive: "#ffffff", emissiveIntensity: 0.1 });
   const amber = new THREE.MeshPhysicalMaterial({ color: "#ffb400", roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1 });
@@ -31,24 +31,28 @@ export async function logo(_kit: Kit, _entry: Entry): Promise<Scene3D> {
   group.add(...shade, mark);
   let ry = -0.9, rx = 0.2;
 
+  const pose = (x: number, y: number, s: number, rx: number, ry: number) => {
+    mark.position.set(x - 4 * s, y, 60);
+    mark.scale.setScalar(s);
+    mark.rotation.set(rx, ry, 0);
+    shade.forEach((m, i) => {
+      m.position.set(x - 4 * s + spots[i][0] * s * Math.cos(ry) + 7 * s, y + spots[i][1] * s - 11 * s, -120);
+      m.scale.set(s * Math.abs(Math.cos(ry)), s, s);
+      m.set(6, 0.26);
+      m.renderOrder = -2;
+    });
+  };
+
   return {
     group,
+    pose,
     update(f, at) {
       const s = Math.min(at.h / 66, at.w / 78);
       const through = Math.max(-1, Math.min(1, at.y / f.H));
       ry = damp(ry, -0.42 + f.px * 0.35 + Math.sin(f.t * 0.4) * 0.07 - through * 0.5, 3, f.dt);
       rx = damp(rx, 0.16 + f.py * 0.2 + through * 0.2, 3, f.dt);
-      mark.position.set(at.x - 4 * s, at.y, 60);
-      mark.scale.setScalar(s);
-      mark.rotation.set(rx, ry, 0);
       tilt.rotation.z = 0.35 + Math.sin(f.t * 0.5) * 0.05;
-      shade.forEach((m, i) => {
-        m.position.set(at.x - 4 * s + spots[i][0] * s * Math.cos(ry) + 7 * s, at.y + spots[i][1] * s - 11 * s, -120);
-        m.scale.setScalar(s);
-        m.scale.x = s * Math.cos(ry);
-        m.set(6, 0.26);
-        m.renderOrder = -2;
-      });
+      pose(at.x, at.y, s, rx, ry);
     },
   };
 }

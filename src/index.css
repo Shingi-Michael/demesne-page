@@ -204,6 +204,39 @@ body {
   }
 }
 
+/* The film, over the page. */
+#film-player {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(94vw, calc(92svh * 16 / 9));
+  max-width: none;
+  padding: 0;
+  overflow: visible;
+  border-radius: 14px;
+  background: var(--color-ink);
+}
+#film-player video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+}
+#film-player::backdrop {
+  background: rgb(12 15 26 / 0.86);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #film-player[open] {
+    animation: film-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  @keyframes film-in {
+    from {
+      opacity: 0;
+      transform: translateY(28px) scale(0.965);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

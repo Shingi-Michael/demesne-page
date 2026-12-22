@@ -24,7 +24,7 @@ const builds: Record<string, Build> = { hero, threads, foundry, themes, logo };
 const NEAR = 0.35, LOAD = 1.6;
 
 /** A dim room with three softboxes. This is what the edges and glass reflect. */
-function room(renderer: THREE.WebGLRenderer) {
+export function room(renderer: THREE.WebGLRenderer) {
   const s = new THREE.Scene();
   s.add(new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.31, 0.35), side: THREE.BackSide })));
   const box = (w: number, h: number, at: [number, number, number], power: number) => {

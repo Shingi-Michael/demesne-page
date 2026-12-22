@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useInView } from "motion/react";
 import { Pause, Play } from "lucide-react";
+import { watchFilm } from "./Film";
 import Install from "./Install";
 import { asset, prefersReducedMotion, RELEASES, type RepoInfo } from "../lib";
 import { useStage } from "../three/stage";
@@ -84,6 +85,12 @@ export default function Hero({ info }: { info: RepoInfo }) {
                 </a>
                 , MIT licensed.
               </p>
+              <button onClick={watchFilm} className="group mt-6 inline-flex h-11 items-center gap-3 font-semibold">
+                <span className="grid h-11 w-11 place-items-center rounded-full border-2 border-ink transition-colors group-hover:bg-ink group-hover:text-white">
+                  <Play size={14} fill="currentColor" className="ml-0.5" />
+                </span>
+                Watch the film, 50 seconds
+              </button>
             </div>
           </motion.div>
           {/* The window starts here at an angle and settles into the film's place below as you scroll. */}
