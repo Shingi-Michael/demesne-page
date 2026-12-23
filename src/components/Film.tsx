@@ -11,7 +11,7 @@ const cues: [number, string][] = [
 ];
 /** The light pictures. Over every other one the top bar's words are white. */
 const light = ["#9c9794", "#9f8869", "#b2afae"];
-const LABEL = "The Demesne film, with music and no words: pictures of planets, then the app in its dark theme. You ask for a site about storms on other planets. It shows a change and waits for your yes, then tries the page itself. Three jobs run at once, three pages come back. Then a ringed planet passes in front of the last page, draws away into space, swings round to draw the d and comes to rest as its full stop.";
+const LABEL = "The Demesne film, with music and no words: pictures of planets, then the app in its dark theme. You ask for a site about storms on other planets, and the page builds itself beside the chat, a world at a time. You ask for one more thing. It shows the change and waits for your yes, then tries the page itself. Three jobs run at once, three pages come back. Then a ringed planet passes in front of the last page, draws away into space, swings round to draw the d and comes to rest as its full stop.";
 const small = () => matchMedia("(max-width: 700px)").matches;
 const source = () => asset(small() ? "film-s.mp4" : "film.mp4");
 

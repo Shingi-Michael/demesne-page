@@ -24,6 +24,7 @@ const hold = join(tmpdir(), `site-hold-${scene}`); rmSync(hold, { force: true })
 // are in other-weather/, made from NASA photographs (credits in the README).
 const demo = join(import.meta.dir, "other-weather"), page_ = (name: string) => readFileSync(join(demo, "site", name), "utf8");
 const made = ["sort.js", "mars.html", "jupiter.html", "ja.html"]; // what the run and its threads write
+if (film4 && scene === "site") made.push("index.html", "style.css"); // the film's run starts from the photographs
 const nav = `km/h</span>
     <nav class="sort">
       <button aria-pressed="true">By distance</button>
@@ -37,7 +38,8 @@ const poster = readFileSync(join(demo, "poster/posters.html"), "utf8").replace(/
 const pictures = (...names: string[]) => names.map((n) => ({ find: `url(${n}.webp)`, replace: `url(${inline(`${n}.webp`)})` }));
 
 const ask = "Let people sort the worlds by wind speed. Try it in the browser before you call it done.";
-const open = "Open the exhibition page so we can work on it.";
+const words = "Make a site for our exhibition about storms on other planets.";
+const open = film4 && scene === "site" ? words : "Open the exhibition page so we can work on it.";
 const split = "Three separate jobs: a page for the Mars room, a page for the Jupiter room, and a Japanese edition. Run them side by side.";
 const why = "Why does Neptune lose its last zero when I sort by wind? Fix it if it's small.";
 const make = "Draw me a poster for the exhibition. Show me a few directions.";
@@ -70,7 +72,13 @@ const f = await fixture({
     if (process.env.DEBUG && n) console.log(`[${n}]`, JSON.stringify(messages.at(-1)?.content).slice(0, 700));
     await wait(film4 ? 3500 : 700);
     let ev: any[];
-    if (user.includes(open)) ev = n === 0 ? call("browser", { action: "open", url: base }, "b0") : say("It’s open beside the chat: six worlds on one page.");
+    if (user.includes(words)) ev = [
+      call("write_file", { path: "index.html", content: page_("index.html") }, "p1"),
+      call("write_file", { path: "style.css", content: page_("style.css") }, "p2"),
+      call("browser", { action: "open", url: base }, "p3"),
+      say("It’s open beside the chat: six worlds on one page."),
+    ][Math.min(n, 3)]!;
+    else if (user.includes(open)) ev = n === 0 ? call("browser", { action: "open", url: base }, "b0") : say("It’s open beside the chat: six worlds on one page.");
     else if (user.includes(ask)) ev = [
       call("read_file", { path: "index.html" }, "r1"),
       call("write_file", { path: "sort.js", content: page_("sort.js") }, "w1"),
@@ -136,7 +144,6 @@ try {
   const has = (t: string, ms = 20000) => page.waitForFunction((x) => document.body.innerText.includes(x), t, { timeout: ms });
   const send = async (t: string) => { await page.fill("textarea", t); await wait(300); await page.keyboard.press("Enter"); };
   if (scene === "home") {
-    const words = "Make a site for our exhibition about storms on other planets.";
     await page.evaluate(() => localStorage.setItem("demesne-home-sky", "planet")); await page.reload(); await page.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await wait(3000);
     await page.addStyleTag({ content: "::-webkit-scrollbar{display:none}*{scrollbar-width:none!important;caret-color:transparent!important}" });
     await page.mouse.move(700, 745); await page.locator("textarea").first().focus(); await wait(600); await shot("home");
@@ -146,11 +153,14 @@ try {
     await wait(500); await clip("type-end", box); await shot("home-typed");
   }
   if (scene === "site") {
-    for (let i = 0; i < 6 && (await page.locator("#composer-mode .mode-opt.on").innerText()).trim() !== "Ask"; i++) { await page.locator("textarea").focus(); await page.keyboard.press("Alt+M"); await wait(400); }
+    const mode = async (name: string) => { for (let i = 0; i < 6 && (await page.locator("#composer-mode .mode-opt.on").innerText()).trim() !== name; i++) { await page.locator("textarea").focus(); await page.keyboard.press("Alt+M"); await wait(400); } };
+    await mode(film4 ? "Auto" : "Ask");
     // The sidebar steps aside so the chat and the site have the window.
     await page.locator("#desktop-toggle-sidebar").click(); await wait(1200);
     await page.mouse.move(300, 420);
-    await send(open); await has("six worlds on one page"); await wait(2500); if (film4) { await shot("run-open"); await rect("#browser-split"); }
+    await send(open);
+    if (film4) for (let i = 0; i < 40 && !(await page.evaluate(() => document.body.innerText.includes("six worlds on one page"))); i++) await shot(`make-${String(i).padStart(2, "0")}`);
+    await has("six worlds on one page"); await wait(4500); if (film4) { await shot("make-end"); await mode("Ask"); await page.mouse.move(300, 420); await wait(600); await shot("run-open"); await rect("#browser-split"); }
     // RECORD=1 films the run from the virtual display; `mark` prints where each step starts.
     const film = process.env.RECORD ? spawn("ffmpeg", ["-loglevel", "error", "-y", "-f", "x11grab", "-draw_mouse", "0", "-framerate", "30", "-video_size", "2560x1600", "-i", process.env.DISPLAY!, "-c:v", "libx264", "-preset", "ultrafast", "-qp", "8", "-pix_fmt", "yuv420p", join(output, "run.mkv")], { stdio: ["pipe", "inherit", "inherit"] }) : null;
     await wait(1200); const t0 = Date.now();

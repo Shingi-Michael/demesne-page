@@ -135,7 +135,9 @@ async function sheet(x: number, y: number, w: number, h: number, r: number, px: 
 
 /* Places in the stills, in their own pixels. */
 const HOME: View = [2943, 1172, 3500], SATURN: View = [3730, 750, 1960], BOX = [1436, 1424], SEND = [4284, 1550, 120, 120];
-const WHOLE: View = [2560, 1600, 6269], CHANGE: View = [1604, 2125, 2270], RESULT: View = [2560, 1760, 5418], PAGE = [2788, 352];
+const SENT: View = [2100, 930, 3300], TITLE: View = [3850, 1130, 2800], BESIDE: View = [2810, 1830, 4880], WISH: View = [1620, 1500, 2600];
+const CHANGE: View = [1610, 2110, 2400], BUTTONS: View = [3860, 1090, 2700], PAGE = [2788, 352];
+const nth = (t: number, last: number) => String(Math.max(0, Math.min(last, Math.round(t * FPS)))).padStart(3, "0");
 const TYPED = "Make a site for our exhibition about storms on other planets.".length;
 
 /* ---- The mark ---- */
@@ -261,25 +263,37 @@ export const shots: Shot[] = [
     },
   },
   {
-    /* One run, and one move of the camera: the page beside the chat, the change, the yes, and the page tried out. */
+    /* One run. The page is made and arrives a world at a time; then a second wish, the change, the yes, and the page tried out. */
     from: 12, to: 32,
     async draw(t) {
-      const yes = 6.5, click = 8.9;
+      const opens = 1.8, yes = 7.2, click = 9;
       space(t);
-      const come = out((t + 0.1) / 1.1), v = fly(t, [[0, WHOLE, 1], [2.75, CHANGE, 1.75], [yes + 0.2, RESULT, 1.6]]);
-      const creep = 1 - 0.008 * Math.min(t, 2.7) - 0.014 * clamp(t - 4.4, 0, 2.4) - 0.003 * clamp(t - 8.3, 0, 9);
-      through([v[0], v[1], (v[2] * creep) / mix(0.94, 1, come)]);
+      const come = out((t + 0.1) / 1.1);
+      const v = fly(t, [[0, SENT, 1], [1.2, TITLE, 1], [2.5, BESIDE, 1.7], [4.4, WISH, 0.95], [5.45, CHANGE, 0.9], [yes + 0.25, BUTTONS, 1.25], [click + 0.12, BESIDE, 1.4]]);
+      through([v[0], v[1], (v[2] * (1 - 0.002 * t)) / mix(0.94, 1, come)]);
       await sheet(0, 0, 5120, 3200, 52, 5, async () => {
-        const runs: [number, string][] = [[0, "run-open"], [0.65, "run-sent"], [1.55, "site-ask-write"], [2.35, "site-ask-edit"], [yes + 0.95, "run-00"], [yes + 1.5, "run-01"], [click + 0.55, "run-02"], [click + 1.2, "site-done"]];
+        const runs: [number, string][] = [
+          [0, "make-01"], [0.45, "make-02"], [0.9, "make-03"], [1.35, "make-04"], [opens + 0.3, "make-05"], [4, "make-end"],
+          [4.75, "run-sent"], [5.4, "site-ask-edit"], [yes + 0.55, "run-00"], [yes + 1.2, "run-01"], [click + 0.55, "run-02"], [click + 1.2, "site-done"],
+        ];
         await states(t, runs, (img) => ctx.drawImage(img, 0, 0));
         ctx.globalAlpha = 1;
         dim(1690, 1743, 287, 105, 52, press(t - yes));
-        /* The page from the click on, drawn a frame at a time. */
-        if (t < click) return;
+        /* The page as it arrives, and from the click on, drawn a frame at a time. */
+        const film = t >= click ? `sort-${nth(t - click, 69)}` : t >= opens - 0.2 && t < opens + 2.3 ? `build-${nth(t - opens, 137)}` : "";
+        if (!film) return;
+        /* The browser opens from the side. */
+        const open = out((t - opens + 0.2) / 0.5);
+        if (open < 1) {
+          ctx.beginPath();
+          ctx.rect(mix(5120, 2770, open), 0, 5120, 3200);
+          ctx.clip();
+        }
+        if (t < opens + 0.5) ctx.drawImage(await still("make-05"), 0, 0);
         ctx.beginPath();
         ctx.roundRect(PAGE[0], PAGE[1], 2292, 2808, [0, 0, 36, 0]);
         ctx.clip();
-        ctx.drawImage(await still(`sort-${String(Math.min(69, Math.round((t - click) * FPS))).padStart(3, "0")}`), PAGE[0], PAGE[1]);
+        ctx.drawImage(await still(film), PAGE[0], PAGE[1]);
       });
       ctx.restore();
     },

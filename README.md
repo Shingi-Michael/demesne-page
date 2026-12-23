@@ -78,6 +78,7 @@ The stills are four times the size of the window, too large to keep here. `FILM=
       FILM=1 DEMESNE_BROWSER_SHARP=4 xvfb-run -a -s "-screen 0 5200x3300x24" bun scripts/shoot-site.ts shots $s
     done
     node scripts/other-weather/film/pages.mjs shots            # the finished pages, full screen
+    node scripts/other-weather/film/build-frames.mjs build 60 4  # the page arriving; copy to shots as build-000.jpg and on
     node scripts/other-weather/film/sort-frames.mjs sort 60 4  # the page sorting itself; copy to shots as sort-000.png and on
 
 Turn them into JPEGs of the same names in `/tmp/stills`. The threads scene takes as many `ribbon-` stills as it
@@ -102,6 +103,10 @@ track under both files:
       ffmpeg -i public/assets/$f.mp4 -i film/music/band-groove.m4a -map 0:v -map 1:a -c copy \
         -movflags +faststart $f.mp4 && mv $f.mp4 public/assets/
     done
+
+One take of a band, split into drums, bass and the rest (HT-Demucs), so the parts can come and go with the
+picture: no drums until the app goes to work, none while the change waits, almost nothing as the planet passes,
+and the last chord as it comes to rest. The typing and the clicks are recorded sounds.
 
 It was made with ElevenLabs (Eleven Music and Sound Effects) on a Creator plan. That plan allows commercial
 use online, but not in film, television, radio or large games, and not in a music library. See the
