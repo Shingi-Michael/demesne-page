@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { planet } from "./space";
 import clouds from "./space/clouds.jpg";
 import gaps from "./space/ring.png";
-import stars from "./space/sky.jpg";
+import band from "./space/sky.jpg";
+import stars from "./space/milkyway.jpg";
 import inter from "./space/inter-600.woff2?url";
 import { BEAT, START, clamp, inOut, mix, out } from "./time";
 
@@ -144,6 +145,7 @@ const end = new THREE.Scene();
 const PAPER = "#eef3fb";
 let world: ReturnType<typeof planet>;
 let night: HTMLImageElement;
+let far: HTMLImageElement;
 let shade: HTMLCanvasElement | undefined;
 /** A soft dark oval, drawn once, that keeps the stars off the mark. */
 function veil() {
@@ -159,6 +161,9 @@ function veil() {
   c.fillRect(-1, -1, 2, 2);
   return shade;
 }
+
+/** Where the moments of one blurred frame are added up. */
+const blur = Object.assign(document.createElement("canvas"), { width: W, height: H }).getContext("2d", { willReadFrequently: true })!;
 
 /* ---- The cut ---- */
 
@@ -261,10 +266,10 @@ export const shots: Shot[] = [
       /* The stars, darker in the middle where the mark will stand. */
       const w = W * (1.16 - 0.10 * out(t / 7)), h = w * (H / W);
       ctx.globalAlpha = 0.95 * clamp((t + 0.25) / 0.7);
-      ctx.drawImage(night, (W - w) / 2 - t * 5, (H - h) / 2, w, h);
+      ctx.drawImage(far, (W - w) / 2 - t * 5, (H - h) / 2, w, h);
       ctx.globalAlpha = 1;
       const settle = inOut((t - 0.5) / 1.9);
-      ctx.fillStyle = `rgba(4,6,11,${mix(0.12, 0.42, settle)})`;
+      ctx.fillStyle = `rgba(4,6,11,${mix(0.08, 0.3, settle)})`;
       ctx.fillRect(0, 0, W, H);
       ctx.drawImage(veil(), 0, 0, W, H);
       /* The d: its bowl is drawn round, then the stem comes down beside it. Same numbers as Logo.tsx, 7.5 times the size. */
@@ -272,7 +277,12 @@ export const shots: Shot[] = [
       ctx.save();
       ctx.translate(X, Y);
       ctx.scale(S, S);
-      ctx.strokeStyle = PAPER;
+      /* Lit by the same sun, from the upper left. */
+      const day = ctx.createLinearGradient(26, 30, 66, 78);
+      day.addColorStop(0, "#ffffff");
+      day.addColorStop(0.55, "#e9edf5");
+      day.addColorStop(1, "#b9c1d0");
+      ctx.strokeStyle = day;
       ctx.lineWidth = 9;
       if (bowl > 0) {
         ctx.beginPath();
@@ -289,11 +299,42 @@ export const shots: Shot[] = [
       }
       ctx.restore();
       /* The planet fills the frame, then falls away along a curve until it is the full stop. */
-      const stop = [1102 - W / 2, H / 2 - 539], bend = Math.sin(Math.PI * settle);
-      const r = Math.exp(mix(Math.log(372 + t * 14), Math.log(54), settle));
-      world.place(mix(40, stop[0], settle) + bend * 330, mix(-20, stop[1], settle) - bend * 40, r, mix(0.16, 0.30, settle), mix(0.42, 0.35, settle), 0.30 + t * 0.012 + settle * 0.10);
-      renderer.render(end, camera);
-      gl();
+      const stop = [1102 - W / 2, H / 2 - 539];
+      const saturn = (t: number) => {
+        const settle = inOut((t - 0.5) / 1.9), bend = Math.sin(Math.PI * settle), r = Math.exp(mix(Math.log(372 + t * 14), Math.log(54), settle));
+        world.place(mix(40, stop[0], settle) + bend * 330, mix(-20, stop[1], settle) - bend * 40, r, mix(0.16, 0.3, settle), mix(0.42, 0.35, settle), 0.3 + t * 0.012 + settle * 0.1);
+        renderer.render(end, camera);
+      };
+      /* While it moves fast, one frame is several moments laid over each other, as a shutter would see it. */
+      if (settle > 0.002 && settle < 0.998) {
+        const n = 12, sum = new Float32Array(W * H * 4);
+        for (let i = 0; i < n; i++) {
+          saturn(t + ((i + 0.5) / n - 0.5) * (0.5 / FPS));
+          blur.clearRect(0, 0, W, H);
+          blur.drawImage(renderer.domElement, 0, 0, W, H);
+          const one = blur.getImageData(0, 0, W, H).data;
+          for (let k = 0; k < one.length; k += 4) {
+            const a = one[k + 3];
+            if (!a) continue;
+            sum[k] += one[k] * a;
+            sum[k + 1] += one[k + 1] * a;
+            sum[k + 2] += one[k + 2] * a;
+            sum[k + 3] += a;
+          }
+        }
+        const all = blur.createImageData(W, H);
+        for (let k = 0; k < sum.length; k += 4) {
+          const a = sum[k + 3];
+          if (!a) continue;
+          for (let c = 0; c < 3; c++) all.data[k + c] = sum[k + c] / a;
+          all.data[k + 3] = a / n;
+        }
+        blur.putImageData(all, 0, 0);
+        ctx.drawImage(blur.canvas, 0, 0);
+      } else {
+        saturn(t);
+        gl();
+      }
       const name = t - 2.55;
       if (name > 0) {
         const p = out(name / 1.1);
@@ -323,7 +364,8 @@ async function frame(n: number) {
 async function ready() {
   document.fonts.add(await new FontFace("Film Inter", `url(${inter})`, { weight: "600" }).load());
   await Promise.all(Object.entries(files).map(async ([f, url]) => (sky[f.slice(6, -4)] = await load(url))));
-  night = await load(stars);
+  night = await load(band);
+  far = await load(stars);
   world = planet(finish(new THREE.Texture(await load(clouds))), finish(new THREE.Texture(await load(gaps))));
   end.add(world.group);
 }

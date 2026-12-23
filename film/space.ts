@@ -1,54 +1,79 @@
 import * as THREE from "three";
 
-/** The ringed planet of the last shot: cloud tops that turn, a ring with real gaps, and each throwing its shadow on the other. */
-const INNER = 1.28, OUTER = 2.32; // in planet radii
-const sun = new THREE.Vector3(-0.72, 0.42, 0.55).normalize();
+/** Saturn, for the last shot. Its clouds and rings are Cassini photographs (space/maps.py), its shape and the places of the
+    rings are the real ones, and one distant sun does all the lighting: the planet shades the rings, the rings shade the planet. */
+const INNER = 1.22, OUTER = 2.34; // the ring picture's edges, in planet radii
+const FLAT = 0.902; // Saturn turns so fast that it is a tenth shorter than it is wide
+const sun = new THREE.Vector3(-0.86, 0.36, 0.3).normalize();
 
-const world = /* glsl */ `
-  varying vec3 vN; varying vec3 vP; varying vec2 vUv; uniform vec3 mid; uniform float size;
-  void main() { vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vP = (w.xyz - mid) / size; vUv = uv; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const vertex = /* glsl */ `
+  varying vec3 vP; varying vec2 vUv; uniform vec3 mid; uniform float size;
+  void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = (w.xyz - mid) / size; vUv = uv; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const shared_ = /* glsl */ `
+  varying vec3 vP; varying vec2 vUv; uniform sampler2D ring; uniform vec3 sun; uniform vec3 axis;
+  float at(float r) { return (r - ${INNER}) / ${(OUTER - INNER).toFixed(2)}; }
+  /* The brightest parts roll off, as they do in a camera. */
+  vec3 film(vec3 c) { return c * (1.0 + c * 0.16) / (1.0 + c * 0.42); }`;
 
 export function planet(clouds: THREE.Texture, ring: THREE.Texture) {
   clouds.wrapS = THREE.RepeatWrapping;
   ring.colorSpace = THREE.SRGBColorSpace;
-  const shared = { mid: { value: new THREE.Vector3() }, size: { value: 1 }, sun: { value: sun }, axis: { value: new THREE.Vector3(0, 1, 0) }, ring: { value: ring }, near: { value: 0 } };
+  const shared = { mid: { value: new THREE.Vector3() }, size: { value: 1 }, sun: { value: sun }, axis: { value: new THREE.Vector3(0, 1, 0) }, ring: { value: ring } };
+  const globe = new THREE.SphereGeometry(1, 384, 192).scale(1, FLAT, 1);
   const ball = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 256, 128),
+    globe,
     new THREE.ShaderMaterial({
       uniforms: { ...shared, clouds: { value: clouds }, spin: { value: 0 } },
-      vertexShader: world,
+      vertexShader: vertex,
       fragmentShader: /* glsl */ `
-        varying vec3 vN; varying vec3 vP; varying vec2 vUv; uniform sampler2D clouds; uniform sampler2D ring; uniform vec3 sun; uniform vec3 axis; uniform float spin;
+        ${shared_}
+        uniform sampler2D clouds; uniform float spin;
         void main() {
-          vec3 n = normalize(vN), c = texture2D(clouds, vec2(vUv.x + spin, vUv.y)).rgb;
-          c = pow(c, vec3(1.25));
-          float d = dot(n, sun), lit = smoothstep(-0.06, 0.9, d) * 1.55, rim = pow(1.0 - max(n.z, 0.0), 3.5);
-          float k = -dot(vP, axis) / dot(sun, axis), u = (length(vP + sun * k) - ${INNER}) / ${(OUTER - INNER).toFixed(2)};
-          float shade = k > 0.0 && u > 0.0 && u < 1.0 ? texture2D(ring, vec2(u, 0.5)).a * 0.72 : 0.0;
-          vec3 o = c * lit * (1.0 - shade) + c * vec3(0.010, 0.016, 0.034) + vec3(0.20, 0.42, 1.0) * rim * smoothstep(-0.25, 0.5, d) * 0.55;
-          gl_FragColor = vec4(o, 1.0);
+          float up = dot(vP, axis);
+          vec3 n = normalize(vP - axis * up + axis * up / ${(FLAT * FLAT).toFixed(4)});
+          vec3 c = texture2D(clouds, vec2(vUv.x + spin, vUv.y)).rgb;
+          c = pow(c, vec3(1.0, 1.1, 1.28)) * pow(dot(c, vec3(0.3, 0.6, 0.1)) / 0.62, 0.9);
+          float in_ = dot(n, sun), out_ = max(n.z, 0.0);
+          /* Deep haze: light falls away towards the edge of the disc, and goes warm just before night. */
+          float lit = pow(max(in_, 0.0), 0.92) * pow(max(out_, 0.02), 0.16) * smoothstep(-0.02, 0.10, in_);
+          vec3 low = mix(vec3(1.0, 0.80, 0.62), vec3(1.0), smoothstep(0.0, 0.34, in_));
+          /* The rings' shadow: the sun is a disc, so its edges are a little soft. */
+          float k = -up / dot(sun, axis), shade = 0.0;
+          if (k > 0.0) for (int i = -3; i <= 3; i++) {
+            float r = length(vP + sun * k) + float(i) * 0.0035;
+            shade += (r > ${INNER} && r < ${OUTER} ? texture2D(ring, vec2(at(r), 0.5)).a : 0.0) / 7.0;
+          }
+          /* Night is not quite black: the lit rings light it. */
+          vec3 o = c * low * lit * (1.0 - shade * 0.93) * 1.22 + c * vec3(0.0075, 0.0066, 0.0056) * (0.4 + abs(dot(n, axis)));
+          gl_FragColor = vec4(film(o), 1.0);
           #include <colorspace_fragment>
         }`,
     }),
   );
-  const flat = new THREE.RingGeometry(INNER, OUTER, 512, 1);
+  const flat = new THREE.RingGeometry(INNER, OUTER, 720, 1);
   flat.rotateX(-Math.PI / 2);
   const disc = new THREE.Mesh(
     flat,
     new THREE.ShaderMaterial({
       uniforms: shared,
-      vertexShader: world,
+      vertexShader: vertex,
       side: THREE.DoubleSide,
       transparent: true,
       depthWrite: false,
       fragmentShader: /* glsl */ `
-        varying vec3 vP; uniform sampler2D ring; uniform vec3 sun;
+        ${shared_}
         void main() {
-          float u = (length(vP) - ${INNER}) / ${(OUTER - INNER).toFixed(2)};
-          vec4 r = texture2D(ring, vec2(u, 0.5));
-          float along = dot(vP, sun), off = length(vP - sun * along);
-          float day = along < 0.0 ? smoothstep(0.985, 1.015, off) : 1.0;
-          gl_FragColor = vec4(r.rgb * vec3(0.86, 0.90, 0.98) * mix(0.025, 0.95, day), pow(r.a, 0.7) * 0.94);
+          /* Averaged over what one pixel covers, or the thinnest rings would flicker when the planet is small. */
+          float far = length(vP), wide = fwidth(far); vec4 r = vec4(0.0);
+          for (int i = 0; i < 16; i++) { vec4 q = texture2D(ring, vec2(at(far + wide * (float(i) - 7.5) / 12.0), 0.5), -16.0); r += vec4(q.rgb * q.a, q.a) / 16.0; }
+          vec3 ice = r.rgb / max(r.a, 0.001); ice = mix(vec3(dot(ice, vec3(0.3, 0.6, 0.1))), ice, 0.62);
+          /* The planet's shadow lies across the rings. Stretch space so that the planet is a ball, and it is a cylinder. */
+          vec3 p = vP - axis * dot(vP, axis), s = normalize(sun - axis * dot(sun, axis) + axis * dot(sun, axis) / ${FLAT});
+          float along = dot(p, s), off = length(p - s * along);
+          float day = along < 0.0 ? smoothstep(0.988, 1.012, off) : 1.0;
+          /* Seen at a slant, there is more ice in the way. */
+          float slant = max(abs(axis.z), 0.06), a = 1.0 - pow(1.0 - min(r.a, 0.995), 0.45 / slant);
+          gl_FragColor = vec4(film(ice * mix(0.004, 0.74, day)), a);
           #include <colorspace_fragment>
         }`,
     }),

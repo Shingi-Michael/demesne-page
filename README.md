@@ -55,6 +55,8 @@ All from NASA's image library, cropped. The ones in `film/sky` fill the screen, 
 | Earth (film) | PIA18033 | NASA |
 | Pluto (film) | PIA19952 | NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute |
 | Saturn (film) | PIA06193 | NASA/JPL/Space Science Institute |
+| Saturn's clouds and rings (film, last shot, made by `film/space/maps.py`) | PIA12513, PIA11142 | NASA/JPL/Space Science Institute |
+| The Milky Way from the space station (film, last shot, made by `film/space/milkyway.py`) | iss073e0516005 | NASA/JAXA |
 | Saturn, the storm at the pole | PIA14944 | NASA/JPL-Caltech/SSI |
 | Titan, haze | PIA06160 | NASA/JPL/Space Science Institute |
 | Neptune | PIA01492 | NASA/JPL |
