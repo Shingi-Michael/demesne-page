@@ -15,7 +15,7 @@ export type RepoInfo = { tag: string; date?: string; stars?: number };
 
 /** Latest release and stars, live from GitHub; falls back to what we shipped with. */
 export function useRepoInfo(): RepoInfo {
-  const [info, setInfo] = useState<RepoInfo>({ tag: "v0.10.50" });
+  const [info, setInfo] = useState<RepoInfo>({ tag: "v0.10.59" });
   useEffect(() => {
     const c = new AbortController();
     const get = (url: string) =>

@@ -30,8 +30,10 @@ export default function Hero({ info }: { info: RepoInfo }) {
       /* Where the ring starts, and where it is when the whole window stands on the screen. */
       const w = phone ? (vw * STILL) / 3300 : Math.min(vw * 0.86, (vh - 130) * 1.6), k1 = w / STILL;
       const left = phone ? vw / 2 - 2943 * k1 : (vw - w) / 2, top = phone ? (vh - w * 0.625) / 2 : 64 + (vh - 64 - w * 0.625) / 2;
-      const long0 = phone ? vw * 1.42 : Math.min(vw * 0.8, vh * 1.45), k0 = long0 / RING.long;
-      const from = phone ? [vw * 0.62, vh * 0.225] : [vw * 0.725, vh * 0.35], to = [left + RING.x * k1, top + RING.y * k1];
+      /* In a short or narrow window the headline reaches the ring, so Saturn is smaller there and further to the right. */
+      const short = vw > vh ? Math.max(between(820 - vh, 0, 100), between(1400 - vw, 0, 150)) : 0;
+      const long0 = phone ? vw * 1.42 : Math.min(vw * mix(0.8, 0.67, short), vh * mix(1.45, 1.25, short)), k0 = long0 / RING.long;
+      const from = phone ? [vw * 0.62, vh * 0.225] : [vw * mix(0.725, 0.8, short), vh * mix(0.35, 0.33, short)], to = [left + RING.x * k1, top + RING.y * k1];
       const go = inOut(between(p, 0.02, 0.62)), k = Math.exp(mix(Math.log(k0), Math.log(k1), go)), at = (k - k0) / (k1 - k0);
       const x = mix(from[0], to[0], at), y = mix(from[1], to[1], at), seen = between(p, 0.13, 0.17);
 
