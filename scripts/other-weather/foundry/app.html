@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Visitors' app</title><style>
+@font-face{font-family:Imbue;src:url(imbue.woff2);font-weight:100 900}
+*{box-sizing:border-box}html{background:#141416}body{margin:0;display:flex;justify-content:space-between;color:#fff;font:600 16px/1.35 Inter,system-ui,sans-serif}
+.phone{position:relative;width:392px;height:848px;padding:9px;border-radius:62px;background:#050507;box-shadow:inset 0 0 0 1.5px #4a4d58}
+.screen{position:relative;height:100%;border-radius:53px;overflow:hidden;cursor:pointer;isolation:isolate}
+.world{position:absolute;inset:0;padding:66px 26px 30px;display:flex;flex-direction:column;overflow:hidden}
+.world::before{content:"";position:absolute;inset:-7%;z-index:-2;background:var(--sky) var(--at,50% 50%)/cover}
+.world::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0006,#0000 34%,#0000 52%,#0009)}
+h1{margin:0 0 0 -3px;font:380 118px/.8 Imbue;letter-spacing:-.03em}.world p{margin:36px 0 0}
+b{margin:auto 0 0 -4px;font:380 176px/.78 Imbue;letter-spacing:-.035em;font-variant-numeric:lining-nums}
+.world span{margin-top:16px}.scale{height:3px;margin-top:22px;background:#fff5;border-radius:2px}.scale i{display:block;height:100%;width:var(--wind);background:#fff;border-radius:2px}
+.top{position:absolute;z-index:3;top:20px;left:34px;right:30px;display:flex;justify-content:space-between;font-size:15px}.top::after{content:"";width:25px;height:12px;margin-top:3px;border-radius:4px;border:1.5px solid #fff;background:linear-gradient(90deg,#fff 78%,#0000 0) content-box;padding:1.5px}
+.top::before{content:"";position:absolute;left:50%;top:-6px;width:112px;height:32px;margin-left:-58px;border-radius:20px;background:#000}
+</style></head><body>
+<script>
+/* Six rooms, one screen each. London to Paris is 344 km. */
+const worlds = [["Venus", 360, "venus", "Clouds of acid"], ["Mars", 97, "mars", "Dunes on the move"], ["Jupiter", 540, "spot", "The Great Red Spot", "58% 50%"], ["Saturn", 1800, "saturn", "The storm at the pole"], ["Titan", 430, "titan", "Methane haze"], ["Neptune", 2000, "neptune", "Clouds of methane ice", "46% 50%"]];
+const pictures = { venus: "url(venus.jpg)", mars: "url(mars.jpg)", spot: "url(spot.jpg)", saturn: "url(saturn.jpg)", titan: "url(titan.jpg)", neptune: "url(neptune.jpg)" };
+const trip = (km) => { const m = Math.round((344 / km) * 60); return m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} hours ${m % 60} minutes`; };
+const world = ([name, wind, sky, what, at]) => `<section class="world" style='--sky:${pictures[sky]};--at:${at ?? "50% 50%"};--wind:${wind / 20}%'><h1>${name}</h1><p>${what}</p><b>${wind.toLocaleString("en")}</b><span>km/h. London to Paris in ${trip(wind)}.</span><div class="scale"><i></i></div></section>`;
+/* Tap for the next room: it rises over the last one. */
+const next = (screen, step = 1) => {
+  const n = (Number(screen.dataset.n) + step) % 6, ease = "cubic-bezier(.6,0,.1,1)", old = screen.querySelector(".world:last-of-type");
+  screen.dataset.n = n;
+  screen.insertAdjacentHTML("beforeend", world(worlds[n]));
+  const now = screen.lastElementChild;
+  old.animate([{ transform: "none" }, { transform: "translateY(-26%)" }], { duration: 800, easing: ease, fill: "forwards" });
+  for (const part of old.children) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: "forwards" });
+  now.animate([{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 800, easing: ease, fill: "both" });
+  now.querySelector("i").animate([{ width: 0 }, { width: `${worlds[n][1] / 20}%` }], { duration: 700, delay: 450, easing: "cubic-bezier(.2,.7,.1,1)", fill: "both" });
+  setTimeout(() => old.remove(), 1200);
+};
+document.body.innerHTML = [2, 3, 5].map((n) => `<div class="phone"><div class="screen" data-n="${n}"><div class="top">9:41</div>${world(worlds[n])}</div></div>`).join("");
+document.querySelectorAll(".screen").forEach((s) => (s.onclick = () => next(s)));
+</script></body></html>

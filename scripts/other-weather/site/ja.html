@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ja">
+<title>ほかの星の天気</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="style.css">
+<style>
+  @font-face { font-family: Mincho; src: url(mincho.woff2); }
+  body { flex-direction: row-reverse; font-family: Mincho; }
+  /* Japanese reads down the page, so the bands stand up and run right to left. */
+  header { writing-mode: vertical-rl; width: 35%; height: auto; padding: 26px 0; align-items: center; justify-content: center; background: url(jupiter.jpg) 72% 100% / auto 128%; }
+  h1 { font: 500 89px/1 Mincho; letter-spacing: 0; margin: 0; }
+  .sky { flex-direction: row-reverse; }
+  .band { writing-mode: vertical-rl; padding: 26px 0; }
+  .band b { font: 500 34px/1 Mincho; letter-spacing: .06em; }
+  .band b:last-child { font: 400 5.6vw/1 Imbue; letter-spacing: 0; writing-mode: horizontal-tb; }
+  .venus { background-position: 40% 50%; } .mars { background-position: 47% 50%; } .jupiter { background-position: 47% 30%; background-size: auto 130%; } .saturn { background-position: 46% 50%; } .neptune { background-size: auto 150%; background-position: 45% 45%; }
+</style>
+<header><h1>ほかの星の天気</h1></header>
+<ol class="sky">
+  <li class="band venus"><b>金星</b> <b>360</b></li>
+  <li class="band mars"><b>火星</b> <b>97</b></li>
+  <li class="band jupiter"><b>木星</b> <b>540</b></li>
+  <li class="band saturn"><b>土星</b> <b>1,800</b></li>
+  <li class="band titan"><b>タイタン</b> <b>430</b></li>
+  <li class="band neptune"><b>海王星</b> <b>2,000</b></li>
+</ol>
+</html>

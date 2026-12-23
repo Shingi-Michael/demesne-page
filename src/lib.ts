@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useState } from "react";
 
 export const REPO = "https://github.com/Shingi-Michael/demesne-cli";
 export const RELEASES = `${REPO}/releases/latest`;
@@ -7,25 +7,15 @@ export const INSTALL =
   "curl -fsSL https://raw.githubusercontent.com/shingi-michael/demesne-cli/main/install.sh | sh";
 export const asset = (file: string) => `${import.meta.env.BASE_URL}assets/${file}`;
 
-export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
 export function prefersReducedMotion() {
   return typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-/** Track the cursor inside a .spot card for its spotlight. */
-export function spot(e: MouseEvent<HTMLElement>) {
-  const el = e.currentTarget;
-  const r = el.getBoundingClientRect();
-  el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-  el.style.setProperty("--my", `${e.clientY - r.top}px`);
 }
 
 export type RepoInfo = { tag: string; date?: string; stars?: number };
 
 /** Latest release and stars, live from GitHub; falls back to what we shipped with. */
 export function useRepoInfo(): RepoInfo {
-  const [info, setInfo] = useState<RepoInfo>({ tag: "v0.10.0" });
+  const [info, setInfo] = useState<RepoInfo>({ tag: "v0.10.59" });
   useEffect(() => {
     const c = new AbortController();
     const get = (url: string) =>
@@ -54,10 +44,30 @@ export function useCopy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      /* clipboard blocked; still confirm so the button isn't dead */
+      /* No clipboard access: copy the older way, and only confirm if it worked. */
+      const box = Object.assign(document.createElement("textarea"), { value: text });
+      document.body.append(box);
+      box.select();
+      const ok = document.execCommand("copy");
+      box.remove();
+      if (!ok) return;
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
   return { copied, copy };
 }
+
+/** The reader's platform, for the download button's label. Empty until mounted. */
+export function usePlatform(): "macOS" | "Linux" | "" {
+  const [os, setOs] = useState<"macOS" | "Linux" | "">("");
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    if (/Mac/i.test(ua) && !/iPhone|iPad/i.test(ua)) setOs("macOS");
+    else if (/Linux/i.test(ua) && !/Android/i.test(ua)) setOs("Linux");
+  }, []);
+  return os;
+}
+
+/** True on screens that get the phone's pictures and films. */
+export const narrow = () => matchMedia("(max-width: 760px)").matches;
