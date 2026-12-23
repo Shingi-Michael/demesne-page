@@ -134,6 +134,8 @@ async function sheet(x: number, y: number, w: number, h: number, r: number, px: 
 }
 
 /* Places in the stills, in their own pixels. */
+const ASKED: View = [3230, 1330, 3750], MADE: View = [2880, 2590, 3150];
+const nth = (t: number, last: number) => String(Math.max(0, Math.min(last, Math.round(t * FPS)))).padStart(3, "0");
 const HOME: View = [2943, 1172, 3500], SATURN: View = [3730, 750, 1960], BOX = [1436, 1424], SEND = [4284, 1550, 120, 120];
 const WHOLE: View = [2560, 1600, 6269], CHANGE: View = [1604, 2125, 2270], RESULT: View = [2560, 1760, 5418], PAGE = [2788, 352];
 const TYPED = "Make a site for our exhibition about storms on other planets.".length;
@@ -285,8 +287,42 @@ export const shots: Shot[] = [
     },
   },
   {
+    /* Foundry: one sentence makes a poster three ways, an app and something to play with. */
+    from: 32, to: 52,
+    async draw(t) {
+      const poster = 2.4, app = 6, storm = 8.4, all = (img: HTMLImageElement) => ctx.drawImage(img, 0, 0);
+      if (t < poster) {
+        space(t + 14);
+        const v = fly(t, [[0, ASKED, 1], [1.15, MADE, 0.95]]);
+        through([v[0], v[1], v[2] / mix(0.95, 1, out((t + 0.1) / 1))]);
+        await sheet(0, 0, 6400, 4040, 52, 5, async () => {
+          await states(t, [[0, "fbuild-01"], [0.4, "fbuild-02"], [0.75, "fbuild-03"], [1.05, "fbuild-04"], [1.4, "fbuild-chat"]], all);
+          ctx.globalAlpha = 1;
+          dim(1736, 2448, 2240, 424, 60, press(t - 2.12));
+        });
+        return ctx.restore();
+      }
+      /* Each design in Foundry's own page, with the camera settling on it. */
+      const u = t - (t < app ? poster : t < storm ? app : storm), near = t < storm ? 0 : inOut((u - 0.25) / 1.5);
+      const phones = t >= app && t < storm, settle = out(u / 0.8);
+      through(phones ? [3328, 2208, 6130 * mix(0.96, 1, settle)] : [3327, mix(1985, 1952, near), mix(6010 * (1 - 0.004 * u), 5060, near) * mix(1.05, 1, settle)]);
+      if (t < app) await states(u, [[0, "open-poster"], [1.2, "open-skies"], [2.4, "open-thousand"]], all, 0.12);
+      else if (phones) {
+        all(await still("open-app"));
+        ctx.drawImage(await still(`app-${nth(u, 143)}`), 848, 512);
+      } else {
+        all(await still("open-storm"));
+        ctx.beginPath();
+        ctx.roundRect(768, 512, 5120, 2880, 48 * (1 - near));
+        ctx.clip();
+        ctx.drawImage(await still(`storm-${nth(u, 215)}`), 768, 512);
+      }
+      ctx.restore();
+    },
+  },
+  {
     /* Three jobs at once: one runs, one is ready, one asks. */
-    from: 32, to: 38,
+    from: 52, to: 58,
     async draw(t) {
       space(t + 14);
       const come = out((t + 0.12) / 0.9), S = (1700 / 2090) * mix(0.95, 1, come) * (1 + t * 0.007);
@@ -302,7 +338,7 @@ export const shots: Shot[] = [
   },
   {
     /* And three pages come back. */
-    from: 38, to: 43,
+    from: 58, to: 63,
     async draw(t) {
       space(t + 18);
       const S = 1 + t * 0.008, w = 580, h = 790;
@@ -321,7 +357,7 @@ export const shots: Shot[] = [
   },
   {
     /* The finished work, as the photographs were shown. */
-    from: 43, to: 49,
+    from: 63, to: 69,
     async draw(t) {
       const n = Math.min(FINISHED.length - 1, Math.floor(t / at(2) + 1e-6));
       photo(await still(FINISHED[n]), t - n * at(2), 1, 0.014);
@@ -329,7 +365,7 @@ export const shots: Shot[] = [
   },
   {
     /* One move, no cut: the planet passes in front of the last page and hides it, and when it draws away there is only space behind it. */
-    from: 49, to: 61,
+    from: 69, to: 81,
     async draw(t) {
       if (t < HIDDEN) {
         const last = FINISHED.length - 1;

@@ -1,6 +1,6 @@
 /** Captures the product page's pictures from the real app. The model is scripted;
  * its tools (edits, tests, browser, threads, Foundry) really run.
- * bun scripts/shoot-site.ts OUTPUT site|threads|foundry|look|reach [theme] */
+ * bun scripts/shoot-site.ts OUTPUT site|threads|foundry|look|reach|build|home [theme] */
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { execFileSync, spawn } from "node:child_process";
@@ -41,6 +41,14 @@ const open = "Open the exhibition page so we can work on it.";
 const split = "Three separate jobs: a page for the Mars room, a page for the Jupiter room, and a Japanese edition. Run them side by side.";
 const why = "Why does Neptune lose its last zero when I sort by wind? Fix it if it's small.";
 const make = "Draw me a poster for the exhibition. Show me a few directions.";
+// The film's ask: three things from one sentence. Their pictures travel in edits too, the large one in halves.
+const build = "Make a poster, an app for visitors, and something they can play with.";
+const toy = (f: string) => readFileSync(join(demo, "foundry", f), "utf8").replace("url(imbue.woff2)", `url(data:font/woff2;base64,${readFileSync(join(demo, "site/imbue.woff2")).toString("base64")})`);
+const data = (f: string) => `data:image/webp;base64,${readFileSync(join(demo, "foundry", `${f}.webp`)).toString("base64")}`;
+const app_ = (...names: string[]) => names.map((n) => ({ find: `url(${n}.jpg)`, replace: `url(${data(n)})` }));
+const clouds = () => { const all = data("jupiter"), n = Math.ceil(all.length / 3); return [0, 1, 2].map((i) => all.slice(i * n, (i + 1) * n)); };
+const ids = (messages: any[]) => messages.map((m) => JSON.stringify(m.content).match(/\\?"id\\?":\s*\\?"([^"\\]+)/)?.[1]);
+const plain = (what: string, what_ = "", does = "") => ({ direction: what, look_at: "The photographs do the work.", starts_from: "new", dropped: "Icons and cards.", walkthrough: [{ option: what_, what: does, parts: [{ name: "Picture", says: "The world itself, edge to edge." }, { name: "Number", says: "The speed of the wind, as large as it goes." }], why: "It needs no explaining.", differs: "You use it with your hands." }] });
 const call = (name: string, input: unknown, id: string) => [{ type: "tool_call_delta", index: 0, idDelta: id, nameDelta: name, argumentsDelta: JSON.stringify(input) }, { type: "finish", reason: "tool_calls" }] as any[];
 const say = (text: string) => [{ type: "text_delta", delta: text }, { type: "finish", reason: "stop" }] as any[];
 
@@ -68,7 +76,7 @@ const f = await fixture({
     const at = messages.findLastIndex((m) => m.role === "user");
     const user = String(messages[at]?.content ?? ""), n = messages.slice(at + 1).filter((m) => m.role === "tool").length;
     if (process.env.DEBUG && n) console.log(`[${n}]`, JSON.stringify(messages.at(-1)?.content).slice(0, 700));
-    await wait(film4 ? 3500 : 700);
+    await wait(scene === "build" ? (process.env.QUICK ? 200 : 2200) : film4 ? 3500 : 700);
     let ev: any[];
     if (user.includes(open)) ev = n === 0 ? call("browser", { action: "open", url: base }, "b0") : say("It’s open beside the chat: six worlds on one page.");
     else if (user.includes(ask)) ev = [
@@ -101,6 +109,21 @@ const f = await fixture({
       call("ask_user", { questions: [{ question: "Should Earth sit inside the storm, or beside it?", reason: "Both are drawn to scale. Inside shows how much room is left.", suggestions: ["Inside the storm", "Beside it"] }] }, "q1"),
       say("Written."),
     ][Math.min(n, 3)]!;
+    else if (user.includes(build)) {
+      const id = ids(messages.slice(at + 1).filter((m) => m.role === "tool"));
+      const edit = (from: number, base: number, edits: unknown[], note: string) => call("foundry_edit", { id: id[from], base_version: base, edits, note }, `g${n}`);
+      ev = [
+        () => call("foundry_save", { title: "Poster", kind: "html", description: "Three directions for the street.", note: "First take", source: poster, surface: { frame: "part", width: 720, height: 780, backdrop: "dark", title: "Poster" }, why: { ...plain("One photograph or one number per poster."), walkthrough: ["The eye", "Six skies", "Two thousand"].map((option) => ({ option, what: "A poster built on one idea.", parts: [{ name: "Picture", says: "Real weather, photographed by a spacecraft." }, { name: "Title", says: "Other Weather, as large as it goes." }], why: "It stops you from across the street.", differs: "The idea that carries it." })) } }, "g0"),
+        () => edit(0, 1, pictures("venus", "mars", "jupiter", "saturn", "titan", "neptune", "wind"), "Pictures"),
+        () => call("foundry_save", { title: "Visitors’ app", kind: "html", recommended: true, description: "A screen for each room.", note: "First take", source: toy("app.html"), surface: { frame: "part", width: 1240, height: 848, backdrop: "dark", title: "Visitors’ app" }, why: plain("One world to a screen, tap for the next.", "Visitors’ app", "A guide to the six rooms, for the phone in your hand.") }, "g2"),
+        () => edit(2, 1, app_("venus", "spot"), "Pictures"),
+        () => edit(2, 1, app_("mars"), "Pictures"),
+        () => edit(2, 1, app_("saturn", "titan", "neptune"), "Pictures"),
+        () => call("foundry_save", { title: "Make a storm", kind: "html", description: "Drag to stir Jupiter’s clouds.", note: "First take", source: toy("storm.html").replace('"jupiter.jpg"', '"PART0" + "PART1" + "PART2"'), surface: { frame: "part", width: 1280, height: 720, backdrop: "dark", title: "Make a storm" }, why: plain("Jupiter itself, and your hand is the wind.", "Make a storm", "A table to play at: drag, and the clouds follow.") }, "g6"),
+        ...[0, 1, 2].map((i) => () => edit(6, 1, [{ find: `"PART${i}"`, replace: `"${clouds()[i]}"` }], "Clouds")),
+        () => say("All three are ready. Tap a phone for the next room, and drag across Jupiter to stir its clouds."),
+      ][Math.min(n, 10)]!();
+    }
     else if (user.includes(make) && (n === 1 || n === 2)) {
       const id = messages.slice(at + 1).filter((m) => m.role === "tool").map((m) => JSON.stringify(m.content).match(/\\?"id\\?":\s*\\?"([^"\\]+)/)?.[1]).find(Boolean);
       ev = call("foundry_edit", { id, base_version: 1, edits: n === 1 ? pictures("venus", "mars", "jupiter", "saturn", "titan", "neptune") : pictures("wind"), note: n === 1 ? "Six skies" : "Two thousand" }, `f${n + 1}`);
@@ -119,11 +142,11 @@ git("init", "-q", "-b", "main"); git("config", "user.name", "Demo"); git("config
 const setTheme = async (name: string) => { const r = await fetch(new URL("/v1/themes", f.server.url), { method: "POST", headers: { Authorization: `Bearer ${f.env.DEMESNE_DAEMON_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify({ action: "select", name }) }); if (!r.ok) console.log("theme", name, r.status, await r.text()); };
 await setTheme(theme);
 
-const app = await electron.launch({ args: ["--no-sandbox", join(desktop, "build/app"), `--force-device-scale-factor=${film4 ? 4 : 2}`, `--user-data-dir=${join(f.root, "electron")}`, `--workspace=${workspace}`, `--server=${f.server.url}`], env: { ...f.env, XDG_CONFIG_HOME: join(f.home, ".config"), DEMESNE_BUN: process.execPath, USER: "sam", LOGNAME: "sam" } as any });
+const app = await electron.launch({ args: ["--no-sandbox", ...(scene === "build" ? ["--enable-unsafe-swiftshader"] : []), join(desktop, "build/app"), `--force-device-scale-factor=${film4 ? 4 : 2}`, `--user-data-dir=${join(f.root, "electron")}`, `--workspace=${workspace}`, `--server=${f.server.url}`], env: { ...f.env, XDG_CONFIG_HOME: join(f.home, ".config"), DEMESNE_BUN: process.execPath, USER: "sam", LOGNAME: "sam" } as any });
 try {
   const page = await app.firstWindow();
   page.setDefaultTimeout(15000);
-  const size = scene === "foundry" ? [1440, 900] : scene === "look" ? [1328, 830] : scene === "site" ? [1280, 800] : [1200, 750];
+  const size = scene === "build" ? [1600, 1010] : scene === "foundry" ? [1440, 900] : scene === "look" ? [1328, 830] : scene === "site" ? [1280, 800] : [1200, 750];
   await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0]!.setBounds({ x: 0, y: 0, width: size[0]!, height: size[1]! }), size);
   await page.waitForSelector("#app:not([hidden])", { timeout: 30000 });
   // Glass off for the theme pictures: there is no wallpaper behind the window here.
@@ -202,6 +225,19 @@ try {
       if (!(await page.locator("#browser-split").isVisible().catch(() => false))) { await page.locator("#conversation").getByText(/^\d steps?$/).first().click({ timeout: 2000 }).catch(() => {}); await wait(600); await page.locator("#conversation").getByText(/Opened/).first().click({ timeout: 4000 }).catch(() => console.log("no page", name)); }
       await wait(1800); await page.mouse.move(300, 895); await wait(400); await shot(`thread-${name}`);
       if (name !== "ready") { await page.locator("#desktop-toggle-sidebar").click(); await wait(500); }
+    }
+  }
+  if (scene === "build") {
+    // The options stand in the bar at the top and again beside each version; this is the bar.
+    const topmost = async (text: string) => { const all = await page.getByText(text, { exact: true }).filter({ visible: true }).all(), at = await Promise.all(all.map(async (l) => (await l.boundingBox())?.y ?? 1e9)); console.log(text, at.join(" ")); await all[at.indexOf(Math.min(...at.filter((y) => y > 0)))]!.click(); };
+    await send("/foundry " + build);
+    if (process.env.QUICK) await has("All three are ready", 90000);
+    for (let i = 0; i < 60 && !(await page.evaluate(() => document.body.innerText.includes("All three are ready"))); i++) await shot(`build-${String(i).padStart(2, "0")}`);
+    await wait(2500); await shot("build-chat"); console.log(await page.locator("#conversation .fd-chip").count(), "cards");
+    for (const [name, title] of [["poster", "Three directions"], ["app", "A screen for each"], ["storm", "Drag to stir"]] as const) {
+      const card = page.locator("#conversation .fd-chip", { hasText: title }); await rect(`#conversation .fd-chip:has-text("${title}")`); await card.click(); await page.mouse.move(5, 895); await wait(5000); await shot(`open-${name}`);
+      if (name === "poster") for (const o of ["Six skies", "Two thousand"]) { await topmost(o); await page.mouse.move(5, 895); await wait(1500); await shot(`open-${o.split(" ")[1]}`); }
+      await page.getByText(/^Foundry: Make a/).filter({ visible: true }).first().click(); await wait(1200);
     }
   }
   if (scene === "foundry") {

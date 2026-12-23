@@ -79,6 +79,12 @@ The stills are four times the size of the window, too large to keep here. `FILM=
     done
     node scripts/other-weather/film/pages.mjs shots            # the finished pages, full screen
     node scripts/other-weather/film/sort-frames.mjs sort 60 4  # the page sorting itself; copy to shots as sort-000.png and on
+    FILM=1 xvfb-run -a -s "-screen 0 6600x4200x24" bun scripts/shoot-site.ts shots build  # Foundry; build-*.png become fbuild-*
+    for f in app storm; do node scripts/other-weather/film/foundry-frames.mjs shots $f 4; done  # what it made, in use
+
+What Foundry makes in the film is in `scripts/other-weather/poster` and `scripts/other-weather/foundry`: three posters,
+the visitors' app, and Jupiter's clouds to stir. Both of the last two work when you use them.
+The model that writes them in the captures is scripted.
 
 Turn them into JPEGs of the same names in `/tmp/stills`. The threads scene takes as many `ribbon-` stills as it
 has time for: look for the ones `film.ts` names, or change the names there. Then, with ffmpeg and Playwright:
@@ -95,7 +101,7 @@ colours, so the top bar can follow them.
 
 ### Music
 
-`film/music/band-groove.m4a` is the finished track, 39 seconds long. A new render has no sound, so put the
+`film/music/band-groove.m4a` is the finished track, 51 seconds long. A new render has no sound, so put the
 track under both files:
 
     for f in film film-s; do
