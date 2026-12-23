@@ -6,12 +6,12 @@ import { asset, prefersReducedMotion } from "../lib";
 /** The film's own fields, in beats of 0.6 s, so the top bar changes colour with it. From film/film.ts, which opens four beats before beat 0. */
 const BEAT = 0.6, START = -4;
 const cues: [number, string][] = [
-  [-4, "#6fa9c9"], [-3, "#dba46d"], [-2, "#5f7bff"], [-1, "#e3cdb5"], [0, "#8f93cf"], [1, "#c9965a"], [2, "#a184cc"], [3, "#e3566b"],
-  [4, "#8badff"], [12, "#ffc21a"], [20, "#c9b5ff"], [28, "#5bd88f"], [32, "#8badff"], [34.5, "#ffc21a"], [37, "#5bd88f"],
-  [40, "#ff8272"], [42, "#a3dcc6"], [44, "#ffcf5c"], [46, "#bd93f9"], [47, "#fabd2f"], [48, "#88c0d0"], [49, "#f5c2e7"],
-  [50, "#7aa2f7"], [51, "#c9d4f5"], [52, "#0a0e18"], [54, "#04060b"],
+  [-4, "#557d94"], [-3, "#5d4a48"], [-2, "#333739"], [-1, "#a3641d"], [0, "#4b4c57"], [1, "#786655"], [2, "#9c9794"], [3, "#010101"],
+  [4, "#1b1b1f"], [12, "#0f1017"], [43, "#515765"], [45, "#695c5c"], [47, "#9f8869"], [49, "#04060b"],
 ];
-const LABEL = "The Demesne film, without words or sound: pictures of planets, then the app. You ask for something, it shows the change and waits for your yes, then it checks its own work. Three jobs run at once, it draws posters, it changes theme, and it ends in space, where a ringed planet becomes the full stop of the d.";
+/** The two light pictures. Over every other one the top bar's words are white. */
+const light = ["#9c9794", "#9f8869"];
+const LABEL = "The Demesne film, without words or sound: pictures of planets, then the app in its dark theme. You ask for a site about storms on other planets. It shows a change and waits for your yes, then tries the page itself. Three jobs run at once, three pages come back, and it ends in space, where a ringed planet becomes the full stop of the d.";
 const small = () => matchMedia("(max-width: 700px)").matches;
 const source = () => asset(small() ? "film-s.mp4" : "film.mp4");
 
@@ -62,13 +62,13 @@ export default function Film() {
   const tint = () => {
     const el = section.current!, b = film.current!.currentTime / BEAT + START, field = cues.filter((c) => c[0] <= b + 0.05).pop()![1];
     if (el.dataset.field === field) return;
-    if (field === "#0a0e18" || field === "#04060b") el.dataset.dark = "";
+    if (!light.includes(field)) el.dataset.dark = "";
     else delete el.dataset.dark;
     el.dataset.field = field;
   };
 
   return (
-    <section ref={section} id="film" data-field="#6fa9c9" className="relative bg-[#04060b]">
+    <section ref={section} id="film" data-field="#557d94" data-dark className="relative bg-[#04060b]">
       <video
         ref={film} src={src} poster={asset("film.webp")} muted playsInline preload="auto" width={1920} height={1080} onTimeUpdate={tint} aria-label={LABEL}
         className="block h-auto w-full"

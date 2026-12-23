@@ -44,13 +44,17 @@ in the run is redrawn from the same page at 30, and the flash of the page reload
 
 ### Photographs
 
-All from NASA's image library, cropped, with a little grain added to the full-screen ones in `film/sky`.
+All from NASA's image library, cropped. The ones in `film/sky` fill the screen, so they come from originals wider than the film.
 
 | Picture | NASA id | Credit |
 | --- | --- | --- |
 | Jupiter, the Great Red Spot | PIA01384 | NASA/JPL |
-| Venus | PIA23791 | NASA/JPL-Caltech |
-| Mars, dunes | PIA22512, PIA17573, PIA17919, PIA12289 | NASA/JPL-Caltech/Univ. of Arizona |
+| Venus, mapped by radar (film) | PIA00104 | NASA/JPL |
+| Venus, clouds (demo site) | PIA23791 | NASA/JPL-Caltech |
+| Mars, dunes | PIA22512, PIA17573, PIA17919, PIA12289, PIA18244 | NASA/JPL-Caltech/Univ. of Arizona |
+| Earth (film) | PIA18033 | NASA |
+| Pluto (film) | PIA19952 | NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute |
+| Saturn (film) | PIA06193 | NASA/JPL/Space Science Institute |
 | Saturn, the storm at the pole | PIA14944 | NASA/JPL-Caltech/SSI |
 | Titan, haze | PIA06160 | NASA/JPL/Space Science Institute |
 | Neptune | PIA01492 | NASA/JPL |
@@ -60,21 +64,33 @@ line before adding one.
 
 ## The film
 
-`film/` makes the launch film on the page. It opens on the photographs in `film/sky`; the rest uses
-the same 3D parts and captures as the page, and it ends on the ringed planet in `film/space.ts`, which
-becomes the full stop of the d. Nothing is filmed live: `film.ts` can draw any frame by its number. The
-film has no words and, for now, no music; every cut lands on a beat (100 a minute), so a track can be
-laid under it without drawing it again. To make it again, with ffmpeg and Playwright installed:
+`film/` makes the launch film on the page. It opens on the photographs in `film/sky`, then follows one run
+in the app: flat and close, in the dark Milky Way theme, with `film/space` behind it. It ends on the ringed
+planet in `film/space.ts`, which becomes the full stop of the d. Nothing is filmed live: `film.ts` can draw
+any frame by its number from stills of the app, one for each state of the run. The film has no words and, for
+now, no music; every cut lands on a beat (100 a minute), so a track can be laid under it without drawing it
+again.
+
+The stills are four times the size of the window, too large to keep here. `FILM=1` takes them, in the
+`demesne-cli` checkout described above:
+
+    for s in home site threads; do
+      FILM=1 DEMESNE_BROWSER_SHARP=4 xvfb-run -a -s "-screen 0 5200x3300x24" bun scripts/shoot-site.ts shots $s
+    done
+    node scripts/other-weather/film/pages.mjs shots            # the finished pages, full screen
+    node scripts/other-weather/film/sort-frames.mjs sort 60 4  # the page sorting itself; copy to shots as sort-000.png and on
+
+Turn them into JPEGs of the same names in `/tmp/stills`. The threads scene takes as many `ribbon-` stills as it
+has time for: look for the ones `film.ts` names, or change the names there. Then, with ffmpeg and Playwright:
 
     npm run dev
-    mkdir -p /tmp/tape && ffmpeg -i public/assets/run.mp4 -q:v 2 /tmp/tape/%04d.jpg   # or use the tape from above, which is sharper
     node film/render.mjs out stills 200,900,1700   # look at a few frames first
     node film/render.mjs out                       # all of them; split the range to go faster
-    ffmpeg -framerate 60 -i out/%05d.jpg -c:v libx264 -crf 24 -preset medium \
+    ffmpeg -framerate 60 -i out/%05d.jpg -c:v libx264 -crf 25 -preset medium \
       -pix_fmt yuv420p -vf scale=out_color_matrix=bt709:out_range=tv -colorspace bt709 \
       -color_primaries bt709 -color_trc iec61966-2-1 -movflags +faststart public/assets/film.mp4
 
-`film-s.mp4` is the same at 960 x 540 and `-crf 30`, for phones; `film.webp` is the first frame. `cues` in `Film.tsx` are the film's background
+`film-s.mp4` is the same at 960 x 540 and `-crf 29`, for phones; `film.webp` is the first frame. `cues` in `Film.tsx` are the film's background
 colours, so the top bar can follow them.
 
 ## Working on it

@@ -12,6 +12,8 @@ import { fixture } from "../apps/desktop/workspace/test/fixture.ts";
 
 const root = resolve(import.meta.dir, ".."), desktop = join(root, "apps/desktop");
 const output = resolve(process.argv[2]!), scene = process.argv[3] ?? "site", theme = process.argv[4] ?? "demesne";
+// FILM=1 takes the stills the launch film is drawn from: four times the size, the model slower, and every state of a run.
+const film4 = !!process.env.FILM;
 mkdirSync(output, { recursive: true });
 const demoRoot = join(tmpdir(), `demesne-site-${scene}`);
 rmSync(demoRoot, { recursive: true, force: true });
@@ -66,7 +68,7 @@ const f = await fixture({
     const at = messages.findLastIndex((m) => m.role === "user");
     const user = String(messages[at]?.content ?? ""), n = messages.slice(at + 1).filter((m) => m.role === "tool").length;
     if (process.env.DEBUG && n) console.log(`[${n}]`, JSON.stringify(messages.at(-1)?.content).slice(0, 700));
-    await wait(700);
+    await wait(film4 ? 3500 : 700);
     let ev: any[];
     if (user.includes(open)) ev = n === 0 ? call("browser", { action: "open", url: base }, "b0") : say("It’s open beside the chat: six worlds on one page.");
     else if (user.includes(ask)) ev = [
@@ -117,7 +119,7 @@ git("init", "-q", "-b", "main"); git("config", "user.name", "Demo"); git("config
 const setTheme = async (name: string) => { const r = await fetch(new URL("/v1/themes", f.server.url), { method: "POST", headers: { Authorization: `Bearer ${f.env.DEMESNE_DAEMON_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify({ action: "select", name }) }); if (!r.ok) console.log("theme", name, r.status, await r.text()); };
 await setTheme(theme);
 
-const app = await electron.launch({ args: ["--no-sandbox", join(desktop, "build/app"), "--force-device-scale-factor=2", `--user-data-dir=${join(f.root, "electron")}`, `--workspace=${workspace}`, `--server=${f.server.url}`], env: { ...f.env, XDG_CONFIG_HOME: join(f.home, ".config"), DEMESNE_BUN: process.execPath, USER: "sam", LOGNAME: "sam" } as any });
+const app = await electron.launch({ args: ["--no-sandbox", join(desktop, "build/app"), `--force-device-scale-factor=${film4 ? 4 : 2}`, `--user-data-dir=${join(f.root, "electron")}`, `--workspace=${workspace}`, `--server=${f.server.url}`], env: { ...f.env, XDG_CONFIG_HOME: join(f.home, ".config"), DEMESNE_BUN: process.execPath, USER: "sam", LOGNAME: "sam" } as any });
 try {
   const page = await app.firstWindow();
   page.setDefaultTimeout(15000);
@@ -128,20 +130,32 @@ try {
   if (scene === "look") { await page.evaluate(() => localStorage.setItem("demesne-glass", "100")); await page.reload(); await page.waitForSelector("#app:not([hidden])", { timeout: 30000 }); }
   await wait(2500);
   await page.addStyleTag({ content: "::-webkit-scrollbar{display:none}*{scrollbar-width:none!important}" });
+  const rect = async (q: string) => { const b = (await page.locator(q).first().boundingBox())!; console.log("rect", q, JSON.stringify(b)); return { x: Math.floor(b.x), y: Math.floor(b.y), width: Math.ceil(b.width + 1), height: Math.ceil(b.height + 1) }; };
+  const clip = (n: string, box: { x: number; y: number; width: number; height: number }) => page.screenshot({ path: join(output, `${n}.png`), clip: box });
   const shot = async (n: string) => { await page.screenshot({ path: join(output, `${n}.png`) }); console.log("shot", n); };
   const has = (t: string, ms = 20000) => page.waitForFunction((x) => document.body.innerText.includes(x), t, { timeout: ms });
   const send = async (t: string) => { await page.fill("textarea", t); await wait(300); await page.keyboard.press("Enter"); };
+  if (scene === "home") {
+    const words = "Make a site for our exhibition about storms on other planets.";
+    await page.evaluate(() => localStorage.setItem("demesne-home-sky", "planet")); await page.reload(); await page.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await wait(3000);
+    await page.addStyleTag({ content: "::-webkit-scrollbar{display:none}*{scrollbar-width:none!important;caret-color:transparent!important}" });
+    await page.mouse.move(700, 745); await page.locator("textarea").first().focus(); await wait(600); await shot("home");
+    const box = await page.locator("textarea").first().evaluate((e) => { let n: Element = e; while (n.parentElement && !/Qwen/.test((n as HTMLElement).innerText)) n = n.parentElement; const b = n.getBoundingClientRect(); return { x: Math.floor(b.x) - 2, y: Math.floor(b.y) - 2, width: Math.ceil(b.width) + 5, height: Math.ceil(b.height) + 5 }; });
+    console.log("composer", JSON.stringify(box)); await clip("type-00", box);
+    for (let i = 0; i < words.length; i++) { await page.keyboard.type(words[i]!); await clip(`type-${String(i + 1).padStart(2, "0")}`, box); }
+    await wait(500); await clip("type-end", box); await shot("home-typed");
+  }
   if (scene === "site") {
     for (let i = 0; i < 6 && (await page.locator("#composer-mode .mode-opt.on").innerText()).trim() !== "Ask"; i++) { await page.locator("textarea").focus(); await page.keyboard.press("Alt+M"); await wait(400); }
     // The sidebar steps aside so the chat and the site have the window.
     await page.locator("#desktop-toggle-sidebar").click(); await wait(1200);
     await page.mouse.move(300, 420);
-    await send(open); await has("six worlds on one page"); await wait(2500);
+    await send(open); await has("six worlds on one page"); await wait(2500); if (film4) { await shot("run-open"); await rect("#browser-split"); }
     // RECORD=1 films the run from the virtual display; `mark` prints where each step starts.
     const film = process.env.RECORD ? spawn("ffmpeg", ["-loglevel", "error", "-y", "-f", "x11grab", "-draw_mouse", "0", "-framerate", "30", "-video_size", "2560x1600", "-i", process.env.DISPLAY!, "-c:v", "libx264", "-preset", "ultrafast", "-qp", "8", "-pix_fmt", "yuv420p", join(output, "run.mkv")], { stdio: ["pipe", "inherit", "inherit"] }) : null;
     await wait(1200); const t0 = Date.now();
     const mark = (n: string) => console.log("mark", n, ((Date.now() - t0) / 1000 + 1.2).toFixed(2));
-    await page.locator("textarea").focus(); mark("type"); await page.keyboard.type(ask, { delay: 22 }); await wait(500); mark("send"); await page.keyboard.press("Enter");
+    await page.locator("textarea").focus(); mark("type"); await page.keyboard.type(ask, { delay: 22 }); await wait(500); mark("send"); await page.keyboard.press("Enter"); if (film4) { await wait(900); await shot("run-sent"); }
     const allow = page.locator(".approval-row button.allow").first();
     for (const step of ["write", "edit"]) {
       await page.locator(".approval-row", { hasText: step === "write" ? "sort.js" : "index.html" }).first().waitFor(); await wait(700); mark(`ask-${step}`);
@@ -149,7 +163,9 @@ try {
       if (await diff.count()) { await diff.click(); await wait(2600); }
       await shot(`site-ask-${step}`); mark(`allow-${step}`); await allow.click(); await wait(400);
     }
-    await page.waitForFunction(() => document.querySelector("#browser-split .bs-ring.on")); mark("click");
+    // Every state from the yes to the answer, one after another.
+    if (film4) for (let i = 0; i < 30 && !(await page.evaluate(() => document.body.innerText.includes("across the room"))); i++) await shot(`run-${String(i).padStart(2, "0")}`);
+    else { await page.waitForFunction(() => document.querySelector("#browser-split .bs-ring.on")); mark("click"); }
     await has("reads from across the room"); mark("answer"); await wait(3500); mark("end");
     if (film) { film.stdin!.write("q"); await new Promise((r) => film.on("exit", r)); }
     await shot("site-done");
@@ -169,8 +185,13 @@ try {
   }
   if (scene === "threads") {
     await send(split); await has("Three threads are on it"); const r = page.locator("#threads-ribbon"); await r.waitFor();
+    if (film4) {
+      await r.locator(".pr-bar").click(); await page.mouse.move(700, 890); await wait(900); const bar = await rect("#threads-ribbon"), last = await rect("#threads-ribbon .tr-item:last-child"), box = { ...bar, height: last.y + last.height + 10 - bar.y };
+      for (let i = 0; i < 60 && !(await page.evaluate(() => /Answer\b/.test((document.querySelector("#threads-ribbon") as HTMLElement).innerText))); i++) { await clip(`ribbon-${String(i).padStart(2, "0")}`, box); await wait(250); }
+      await wait(1500); await clip("ribbon-end", box);
+    }
     await has("asks you", 30000); await wait(5000);
-    await r.locator(".pr-bar").click(); await wait(900); await page.mouse.move(700, 890); await shot(`threads-${theme}`);
+    if (!film4) await r.locator(".pr-bar").click(); await wait(900); await page.mouse.move(700, 890); await shot(`threads-${theme}`);
     // The highlight boxes for Threads.tsx, in percent of the picture.
     console.log(await page.evaluate(() => [...document.querySelectorAll("#threads-ribbon .tr-item, #threads-ribbon .tr-row, #question, .question, [class*=question]")].map((e) => { const r = e.getBoundingClientRect(); return [e.className || e.id, (e.textContent ?? "").slice(0, 24), ...[r.x / innerWidth, r.y / innerHeight, r.width / innerWidth, r.height / innerHeight].map((v) => +(v * 100).toFixed(1))].join(" | "); }).join("\n")));
     // Each thread's own window, for the 3D scene: the sidebar folded, its page open beside it.

@@ -89,7 +89,7 @@ export default function Hero({ info }: { info: RepoInfo }) {
                 <span className="grid h-11 w-11 place-items-center rounded-full border-2 border-ink transition-colors group-hover:bg-ink group-hover:text-white">
                   <Play size={14} fill="currentColor" className="ml-0.5" />
                 </span>
-                Watch the film, 42 seconds
+                Watch the film, 39 seconds
               </button>
             </div>
           </motion.div>
