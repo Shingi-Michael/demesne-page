@@ -66,7 +66,8 @@ line before adding one.
 
 `film/` makes the launch film on the page. It opens on the photographs in `film/sky`, then follows one run
 in the app: flat and close, in the dark Milky Way theme, with `film/space` behind it. It ends on the ringed
-planet in `film/space.ts`, which becomes the full stop of the d. Nothing is filmed live: `film.ts` can draw
+planet in `film/space.ts`: it passes in front of the last page and hides it, draws away, swings round the
+bowl of the d and rests as its full stop. `where()` in `film.ts` holds that flight. Nothing is filmed live: `film.ts` can draw
 any frame by its number from stills of the app, one for each state of the run. The film has no words and, for
 now, no music; every cut lands on a beat (100 a minute), so a track can be laid under it without drawing it
 again.

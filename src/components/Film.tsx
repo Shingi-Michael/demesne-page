@@ -7,11 +7,11 @@ import { asset, prefersReducedMotion } from "../lib";
 const BEAT = 0.6, START = -4;
 const cues: [number, string][] = [
   [-4, "#557d94"], [-3, "#5d4a48"], [-2, "#333739"], [-1, "#a3641d"], [0, "#4b4c57"], [1, "#786655"], [2, "#9c9794"], [3, "#010101"],
-  [4, "#1b1b1f"], [12, "#0f1017"], [43, "#515765"], [45, "#695c5c"], [47, "#9f8869"], [49, "#04060b"],
+  [4, "#1b1b1f"], [12, "#0f1017"], [43, "#515765"], [45, "#695c5c"], [47, "#9f8869"], [49.5, "#b2afae"], [50.7, "#685c51"], [51.4, "#04060b"],
 ];
-/** The two light pictures. Over every other one the top bar's words are white. */
-const light = ["#9c9794", "#9f8869"];
-const LABEL = "The Demesne film, without words or sound: pictures of planets, then the app in its dark theme. You ask for a site about storms on other planets. It shows a change and waits for your yes, then tries the page itself. Three jobs run at once, three pages come back, and it ends in space, where a ringed planet becomes the full stop of the d.";
+/** The light pictures. Over every other one the top bar's words are white. */
+const light = ["#9c9794", "#9f8869", "#b2afae"];
+const LABEL = "The Demesne film, without words or sound: pictures of planets, then the app in its dark theme. You ask for a site about storms on other planets. It shows a change and waits for your yes, then tries the page itself. Three jobs run at once, three pages come back. Then a ringed planet passes in front of the last page, draws away into space, swings round to draw the d and comes to rest as its full stop.";
 const small = () => matchMedia("(max-width: 700px)").matches;
 const source = () => asset(small() ? "film-s.mp4" : "film.mp4");
 
