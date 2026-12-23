@@ -16,11 +16,6 @@ h1 { font: 380 137px/.8 Imbue; letter-spacing: -.028em; margin-left: -5px; white
 .band b:last-child { font-variant-numeric: lining-nums; }
 .band span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; padding-left: 16px; text-shadow: 0 0 8px #000a; }
 
-/* The page arrives a world at a time: each band pushes in under the last, until sort.js takes over. */
-.band { animation: arrive .75s cubic-bezier(.3, 0, .1, 1) calc(.3s * var(--n, 0)) both; }
-@keyframes arrive { from { flex-grow: 0; min-height: 0; } }
-.mars { --n: 1; } .jupiter { --n: 2; } .saturn { --n: 3; } .titan { --n: 4; } .neptune { --n: 5; }
-
 .venus { --sky: url(venus.jpg); background-position: 50% 42%; }
 .mars { --sky: url(mars.jpg); background-position: 30% 52%; }
 .jupiter { --sky: url(spot.jpg); background-position: 50% 30%; }
