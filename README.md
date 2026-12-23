@@ -3,17 +3,16 @@
 The landing page for [Demesne](https://github.com/Shingi-Michael/demesne-cli), live at
 **https://shingi-michael.github.io/demesne-page/**.
 
-Vite + React + TypeScript, Tailwind CSS 4, Motion and three.js.
+Vite + React + TypeScript, Tailwind CSS 4 and Motion. (three.js is only for drawing the film.)
 
-## The 3D scenes
+The page has the look of the launch film and tells its story in the same order: Saturn, the app, a run, what Foundry
+makes, threads, and the planet that becomes the full stop of the mark. Colour comes only from photographs and the app.
 
-`src/three` draws one canvas between each section's colour and its words. A section marks the
-place its scene plays with `useStage(name, state)`; `engine.ts` follows that element on the page
-and hands its size to the scene (`hero`, `threads`, `foundry`, `themes`, `logo`). The code loads
-after the page does. Every place holds a flat picture too, which is what shows until the scene is
-ready, with reduced motion or data saver on, without WebGL, and on machines too slow for it.
-
-`?3d=off` shows the flat page; `?3d=on` skips the speed check.
+- `Hero.tsx` moves back from NASA's Saturn to the one in the app's sky as you scroll. The numbers at its top say where
+  Saturn and the composer are in the capture.
+- `Run.tsx` and `Footer.tsx` play scenes cut from the film.
+- `Phone.tsx` and `storm.ts` are the two things from `scripts/other-weather/foundry` that Foundry opens in the film,
+  working on the page.
 
 ## Pictures
 
@@ -27,10 +26,16 @@ into `scripts/` of a `demesne-cli` checkout, then:
     # foundry also takes the three whole posters if the screen is 1600x2400
     RECORD=1 xvfb-run -a -s "-screen 0 2560x1600x24" bun scripts/shoot-site.ts shots site
 
-The last one films the run at the top of the page as `run.mkv` and prints where each step starts;
-those times, less what you trim from the front, are `steps` in `Hero.tsx`. Pictures are WebP in
-`public/assets`, each with a half-size `-s` file. The highlight boxes in `Threads.tsx` are printed
-by the `threads` scene.
+Pictures are WebP in `public/assets`, each with a smaller `-s` file. Those on the page come from the film's stills:
+
+| On the page | From (names in `film.ts`) |
+| --- | --- |
+| `home`, `home-typed`, `typing` | `home`, `home-typed`, and every second `type-` strip stacked in one picture |
+| `allow` | `close-edit` |
+| `jobs-1`, `-2`, `-3` | `ribbon-00`, `ribbon-25`, `ribbon-end`, cut to the panel |
+| `page-1`, `-2`, `-3` | the page in `thread-work`, `thread-ready`, `thread-asks` |
+| `run.mp4`, `end.mp4` | the film's frames 576 to 1295 and 2665 to 3059, drawn at 4K and saved 2560 wide with `-crf 27` |
+| `run-s.mp4` | the same run drawn with `TALL=1` |
 
 The project in the captures is `scripts/other-weather`: the site and posters of a made-up exhibition
 about storms on other planets. Copy that folder along with the script.
@@ -100,8 +105,7 @@ For a 4K master, put larger copies of the pictures in one folder (`mars-blue.jpg
 from the originals above, and `sky.jpg`), take the `site` and `threads` stills with `CLOSE=2` as well (use `close-edit`, and
 the `big-ribbon-` stills in place of the small ones), and draw with `PX=2 BIG=that-folder`. The page keeps the 1080p file: the 4K one is many times larger.
 
-`film-s.mp4` is the same at 960 x 540 and `-crf 29`, for phones; `film.webp` is the first frame. `cues` in `Film.tsx` are the film's background
-colours, so the top bar can follow them.
+`film-s.mp4` is the same at 960 x 540 and `-crf 29`, for phones; `film.webp` is the first frame.
 
 ### Music
 

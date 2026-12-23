@@ -1,16 +1,18 @@
 import { MotionConfig } from "motion/react";
 import Nav from "./components/Nav";
 import Hero from "./components/Hero";
-import Threads from "./components/Threads";
-import Foundry from "./components/Foundry";
-import Themes from "./components/Themes";
-import Models from "./components/Models";
+import Run from "./components/Run";
 import Permissions from "./components/Permissions";
-import Reach from "./components/Reach";
-import Film, { FilmPlayer } from "./components/Film";
+import Foundry from "./components/Foundry";
+import Storm from "./components/Storm";
+import Threads from "./components/Threads";
+import Models from "./components/Models";
+import More from "./components/More";
+import FilmPlayer from "./components/Film";
 import Footer from "./components/Footer";
 import { useRepoInfo } from "./lib";
 
+/** The page tells the film's story in the film's order: Saturn, the app, a run, Foundry, threads, the mark. */
 export default function App() {
   const info = useRepoInfo();
   return (
@@ -18,13 +20,13 @@ export default function App() {
       <Nav info={info} />
       <main className="overflow-x-clip">
         <Hero info={info} />
-        <Threads />
+        <Run />
         <Permissions />
         <Foundry />
-        <Themes />
+        <Storm />
+        <Threads />
         <Models />
-        <Reach />
-        <Film />
+        <More />
       </main>
       <Footer />
       <FilmPlayer />

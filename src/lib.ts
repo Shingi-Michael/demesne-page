@@ -69,25 +69,5 @@ export function usePlatform(): "macOS" | "Linux" | "" {
   return os;
 }
 
-/** The colour of the section under the top bar, from its `data-field`. Follows scrolling, and sections that change colour. */
-export function useField() {
-  const [now, setNow] = useState({ field: "#8badff", dark: false });
-  useEffect(() => {
-    const all = [...document.querySelectorAll<HTMLElement>("[data-field]")];
-    const read = () => {
-      const el = all.filter((e) => e.getBoundingClientRect().top <= 40).pop() ?? all[0];
-      const field = el.dataset.field!, dark = "dark" in el.dataset;
-      setNow((was) => (was.field === field && was.dark === dark ? was : { field, dark }));
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", field);
-    };
-    read();
-    const seen = new MutationObserver(read);
-    all.forEach((e) => seen.observe(e, { attributes: true, attributeFilter: ["data-field"] }));
-    window.addEventListener("scroll", read, { passive: true });
-    return () => {
-      seen.disconnect();
-      window.removeEventListener("scroll", read);
-    };
-  }, []);
-  return now;
-}
+/** True on screens that get the phone's pictures and films. */
+export const narrow = () => matchMedia("(max-width: 760px)").matches;

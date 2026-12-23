@@ -1,35 +1,36 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import GithubIcon from "./GithubIcon";
 import Logo from "./Logo";
-import { doc, RELEASES, REPO, useField, type RepoInfo } from "../lib";
+import { doc, RELEASES, REPO, type RepoInfo } from "../lib";
 
 const links = [
-  ["#threads", "Threads"],
-  ["#permissions", "Permissions"],
+  ["#run", "How it works"],
   ["#foundry", "Foundry"],
-  ["#themes", "Themes"],
+  ["#threads", "Threads"],
   ["#models", "Models"],
   [doc("docs/README.md"), "Docs"],
 ];
 
 export default function Nav({ info }: { info: RepoInfo }) {
-  const { field, dark } = useField();
   const [open, setOpen] = useState(false);
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const read = () => setAway(scrollY > innerHeight * 1.9);
+    read();
+    addEventListener("scroll", read, { passive: true });
+    return () => removeEventListener("scroll", read);
+  }, []);
   return (
-    <header
-      /* The bar takes the colour of whatever it is over. */
-      style={{ backgroundColor: field }}
-      className={`sticky top-0 z-50 transition-colors duration-500 ${dark ? "text-white" : "text-ink"}`}
-    >
+    <header className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${open ? "bg-space" : away ? "bg-space/80 backdrop-blur-xl" : ""}`}>
       <nav aria-label="Main" className="wrap flex h-16 items-center gap-8 text-[15px] font-medium">
-        <a href="#top" className="flex items-center gap-2 text-[19px] font-bold tracking-[-0.03em]">
-          <Logo size={21} dark={dark} />
+        <a href="#top" className="flex items-center gap-2 text-[19px] font-semibold tracking-[-0.035em]">
+          <Logo size={21} />
           Demesne
         </a>
         <div className="ml-auto hidden items-center gap-7 lg:flex">
           {links.map(([href, label]) => (
-            <a key={label} href={href} className="underline-offset-[6px] hover:underline">
+            <a key={label} href={href} className="text-paper/80 transition-colors hover:text-paper">
               {label}
             </a>
           ))}
@@ -39,7 +40,7 @@ export default function Nav({ info }: { info: RepoInfo }) {
             <GithubIcon size={18} />
             {!!info.stars && <span className="text-sm">{info.stars}</span>}
           </a>
-          <a href={RELEASES} className={`hidden h-10 items-center rounded-lg px-4 font-semibold transition-colors duration-500 sm:flex ${dark ? "bg-white text-ink" : "bg-ink text-white"}`}>
+          <a href={RELEASES} className="hidden h-10 items-center rounded-[10px] bg-paper px-4 font-semibold text-space transition-colors hover:bg-white sm:flex">
             Download
           </a>
           <button

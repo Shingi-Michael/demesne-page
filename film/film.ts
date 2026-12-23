@@ -9,7 +9,9 @@ import { BEAT, START, clamp, inOut, mix, out } from "./time";
 /* The film is a function of time: `frame(n)` draws any frame on its own, so parts can be rendered side by side.
    Everything is flat and faces the camera. The app is shown in stills of the real thing, one for each state of a run;
    render.mjs hands them over (see the README). */
-export const W = 1920, H = 1080, FPS = 60;
+/** `?tall` draws the run for a phone: the chat fills the frame, then the page does. The page (src/components/Run.tsx) uses it. */
+const TALL = new URLSearchParams(location.search).has("tall");
+export const W = TALL ? 1080 : 1920, H = TALL ? 1350 : 1080, FPS = 60;
 const at = (beat: number) => beat * BEAT;
 
 /** Pixels to a unit: 1 draws the film at 1080p, 2 at 4K. Everything below is laid out in 1080p units. */
@@ -139,7 +141,8 @@ async function sheet(x: number, y: number, w: number, h: number, r: number, px: 
 const ASKED: View = [3230, 1330, 3750], MADE: View = [2880, 2590, 3150];
 const nth = (t: number, last: number) => String(Math.max(0, Math.min(last, Math.round(t * FPS)))).padStart(3, "0");
 const HOME: View = [2943, 1172, 3500], SATURN: View = [3730, 750, 1960], BOX = [1436, 1424], SEND = [4284, 1550, 120, 120];
-const WHOLE: View = [2560, 1600, 6269], CHANGE: View = [1604, 2125, 2270], RESULT: View = [2560, 1760, 5418], PAGE = [2788, 352];
+const WHOLE: View = TALL ? [1620, 1760, 2460] : [2560, 1600, 6269], CHANGE: View = TALL ? [1604, 1990, 2250] : [1604, 2125, 2270];
+const RESULT: View = TALL ? [3934, 1756, 2480] : [2560, 1760, 5418], PAGE = [2788, 352];
 const TYPED = "Make a site for our exhibition about storms on other planets.".length;
 
 /* ---- The mark ---- */

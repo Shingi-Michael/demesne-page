@@ -1,7 +1,8 @@
+import { useEffect, useRef, useState } from "react";
+import { useInView } from "motion/react";
 import Install from "./Install";
 import Logo from "./Logo";
-import { doc, REPO } from "../lib";
-import { useStage } from "../three/stage";
+import { asset, doc, narrow, prefersReducedMotion, REPO } from "../lib";
 
 const links = [
   ["Docs", doc("docs/README.md")],
@@ -11,42 +12,55 @@ const links = [
   ["GitHub", REPO],
 ];
 
+/** The film's ending: the planet swings round, draws the d and rests as its full stop. It plays once and stays. */
 export default function Footer() {
-  const stage = useStage("logo");
+  const film = useRef<HTMLVideoElement>(null), [phone] = useState(narrow), [still] = useState(prefersReducedMotion);
+  const near = useInView(film, { margin: "1000px", once: true }), seen = useInView(film, { amount: 0.55 });
+  useEffect(() => {
+    if (seen && !still) film.current?.play().catch(() => {});
+  }, [seen, still]);
   return (
-    <footer data-field="#2340e8" data-dark className="bg-cobalt text-white">
-      <div className="wrap pt-24 pb-10 sm:pt-32">
-        <div className="grid items-center gap-x-12 gap-y-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
-          <h2 className="h1 max-w-[9em]">Open a project and ask for something.</h2>
-          <div ref={stage} className="mark h-[230px] sm:h-[340px] lg:h-[420px]">
-            <Logo size={300} dark />
+    <footer>
+      <div className="scene">
+        <video
+          ref={film} src={near && !still ? asset(phone ? "end-s.mp4" : "end.mp4") : undefined} poster={asset(`${still ? "end" : "end-0"}${phone ? "-s" : ""}.webp`)} muted playsInline preload="auto"
+          width={phone ? 864 : 2560} height={phone ? 1080 : 1440} aria-label="A ringed planet draws the letter d and comes to rest as its full stop, above the name Demesne"
+        />
+      </div>
+      <div className="wrap pb-10">
+        <div className="flex flex-col items-center text-center">
+          <h2 className="h2 max-w-[12em]">Open a project and ask for something.</h2>
+          <div className="mt-10 flex w-full justify-center text-left">
+            <Install />
           </div>
+          <p className="mt-4 text-sm text-mute">
+            Run the command again to update. End it with <code className="font-mono whitespace-nowrap text-paper">sh -s -- --uninstall</code> to remove it.
+          </p>
         </div>
-        <div className="mt-12">
-          <Install dark />
-        </div>
-        <p className="mt-4 text-sm text-white/80">
-          Run the command again to update. End it with <code className="font-mono text-white">sh -s -- --uninstall</code> to remove it.
-        </p>
-        <div className="mt-24 flex flex-col gap-5 border-t border-white/25 pt-7 text-[15px] text-white/80 md:flex-row md:items-center">
+        <div className="mt-24 flex flex-col gap-5 border-t border-hair pt-7 text-[15px] text-mute sm:mt-32 md:flex-row md:items-center">
           <span className="flex items-center gap-2.5">
-            <span className="text-white">
-              <Logo size={16} dark />
+            <span className="text-paper">
+              <Logo size={16} />
             </span>
-            Made by{" "}
-            <a href="https://github.com/Shingi-Michael" className="text-white hover:underline">
-              Shingirayi Kamucheka
-            </a>
+            <span>
+              Made by{" "}
+              <a href="https://github.com/Shingi-Michael" className="text-paper hover:underline">
+                Shingirayi Kamucheka
+              </a>
+            </span>
           </span>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 md:ml-auto">
             {links.map(([label, href]) => (
-              <a key={label} href={href} className="transition-colors hover:text-white">
+              <a key={label} href={href} className="transition-colors hover:text-paper">
                 {label}
               </a>
             ))}
           </nav>
         </div>
-        <p className="mt-6 text-sm text-white/80">Planet photographs in the demo project: NASA, JPL-Caltech, Space Science Institute and University of Arizona.</p>
+        <p className="mt-6 max-w-[70em] text-sm text-mute">
+          Every picture of the app is the real app, running a demo project prepared for this page. Planet photographs: NASA, JPL-Caltech,
+          Space Science Institute and University of Arizona.
+        </p>
       </div>
     </footer>
   );

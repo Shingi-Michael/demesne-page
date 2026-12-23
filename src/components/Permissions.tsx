@@ -13,41 +13,34 @@ const modes = [
 
 export default function Permissions() {
   return (
-    <section id="permissions" data-field="#ffffff" className="wrap py-24 sm:py-36">
-      <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <section id="permissions" className="wrap py-28 sm:py-44">
+      <Rise>
+        <h2 className="h2 max-w-[10em]">You set how far it goes.</h2>
+      </Rise>
+      <div className="mt-12 grid gap-x-16 gap-y-12 sm:mt-16 lg:grid-cols-2 lg:items-start">
         <Rise>
-          <h2 className="h2">You set how far it goes.</h2>
-          <p className="mt-6 max-w-[27em] text-[19px] leading-[1.5] text-mute">
-            One word in the composer decides what needs your OK. Change it in the middle of a chat with a click.
-          </p>
           <Pic
-            name="approve"
-            w={1080}
-            h={720}
-            sizes="(max-width: 1024px) 92vw, 500px"
-            alt="The approval bar in Demesne: Edit index.html, with Allow, Always and Deny, and the diff underneath"
-            className="mt-10 w-full rounded-[14px]"
+            name="allow" w={2200} h={1300} sizes="(max-width: 1024px) 92vw, 640px"
+            alt="A change waiting in Demesne: Edit index.html, with Allow, Always and Deny, and the lines it adds and removes underneath"
+            className="h-auto w-full rounded-[14px] ring-1 ring-white/12"
           />
+          <p className="mt-6 text-[15px] text-mute">
+            Commands run as your user, not in a sandbox. Threads and scheduled chats work without asking. Pushing, opening
+            pull requests and publishing still need your OK.{" "}
+            <a href={doc("SECURITY.md")} className="link">
+              Security details
+            </a>
+          </p>
         </Rise>
         <Rise delay={0.08}>
           <dl>
             {modes.map(([name, text]) => (
-              <div key={name} className="grid gap-x-8 gap-y-1 border-t border-hair py-5 first:border-ink sm:grid-cols-[180px_1fr]">
-                <dt className="text-xl font-semibold tracking-[-0.02em]">{name}</dt>
-                <dd className="text-mute sm:pt-0.5">{text}</dd>
+              <div key={name} className="grid gap-x-8 gap-y-1 border-t border-hair py-5 sm:grid-cols-[170px_1fr] sm:items-baseline">
+                <dt className="text-xl font-semibold tracking-[-0.025em]">{name}</dt>
+                <dd className="text-mute">{text}</dd>
               </div>
             ))}
           </dl>
-          <div className="mt-6 rounded-xl bg-asks p-6 sm:p-7">
-            <p className="font-semibold">Know this before a big job</p>
-            <p className="mt-1.5">
-              Commands run as your user, not in a sandbox. Threads and scheduled chats work without asking. Pushing,
-              opening pull requests and publishing still need your OK.{" "}
-              <a href={doc("SECURITY.md")} className="link">
-                Security details
-              </a>
-            </p>
-          </div>
         </Rise>
       </div>
     </section>

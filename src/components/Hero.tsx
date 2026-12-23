@@ -1,158 +1,108 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { motion, useInView } from "motion/react";
-import { Pause, Play } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useScroll } from "motion/react";
+import { Play } from "lucide-react";
 import { watchFilm } from "./Film";
 import Install from "./Install";
 import { asset, prefersReducedMotion, RELEASES, type RepoInfo } from "../lib";
-import { useStage } from "../three/stage";
 
-const ease = [0.2, 0.7, 0.2, 1] as const;
+const clamp = (x: number) => Math.max(0, Math.min(1, x));
+const between = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
+const inOut = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (2 - 2 * k) ** 3 / 2);
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
-/** The steps of the film, in seconds. `focus` is the half of the window a phone moves in on. */
-const steps = [
-  { at: 0, focus: "chat", title: "You ask", text: "In plain words, with the page open beside the chat." },
-  { at: 5.9, focus: "chat", title: "It shows the edit first", text: "Nothing is written until you allow it." },
-  { at: 12.2, focus: "site", title: "It tries what it built", text: "It clicks the new button, then tells you what changed." },
-];
-const END = 20.2;
+/* The capture of the app is 4800 x 3000. Its own Saturn: the middle, and the length of the ring. */
+const STILL = 4800, RING = { x: 3733, y: 705, long: 1850 };
+/* The same in the photograph, as shares of its width and height. */
+const PHOTO = { x: 0.495, y: 0.484, long: 0.8136, ratio: 4544 / 8888 };
+/* The composer in the capture, and the strips it is typed in. */
+const BOX = { x: 1436, y: 1424, w: 3020, h: 428 }, STRIPS = 31;
 
+/** Opens on Saturn. Scrolling moves back from it until it is the Saturn in the app's own sky, and then the question types itself. */
 export default function Hero({ info }: { info: RepoInfo }) {
-  const [i, setI] = useState(0);
-  const [play, setPlay] = useState(false);
-  const film = useRef<HTMLVideoElement>(null);
-  const bars = useRef<(HTMLSpanElement | null)[]>([]);
-  const float = useRef<HTMLDivElement>(null);
-  const atTop = useInView(float), below = useInView(film, { amount: 0.3 });
-  const seen = atTop || below;
-  const [begun, setBegun] = useState(false);
-  const [src, setSrc] = useState<string>();
-  const focus = begun ? steps[i].focus : "site";
-  const stage = useStage("hero", { focus });
+  const section = useRef<HTMLElement>(null), saturn = useRef<HTMLImageElement>(null), home = useRef<HTMLDivElement>(null);
+  const words = useRef<HTMLDivElement>(null), sky = useRef<HTMLDivElement>(null), typed = useRef<HTMLImageElement>(null), strips = useRef<HTMLImageElement>(null);
+  const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end end"] });
+  const [still] = useState(prefersReducedMotion);
 
   useEffect(() => {
-    setSrc(asset(window.matchMedia("(max-width: 700px)").matches ? "run-s.mp4" : "run.mp4"));
-    setPlay(!prefersReducedMotion());
-  }, []);
+    const draw = () => {
+      const p = still ? 0 : scrollYProgress.get(), box = section.current!.firstElementChild!, vw = box.clientWidth, vh = box.clientHeight, phone = vw < 760;
+      /* Where the ring starts, and where it is when the whole window stands on the screen. */
+      const w = phone ? (vw * STILL) / 3300 : Math.min(vw * 0.86, (vh - 130) * 1.6), k1 = w / STILL;
+      const left = phone ? vw / 2 - 2943 * k1 : (vw - w) / 2, top = phone ? (vh - w * 0.625) / 2 : 64 + (vh - 64 - w * 0.625) / 2;
+      const long0 = phone ? vw * 1.42 : Math.min(vw * 0.8, vh * 1.45), k0 = long0 / RING.long;
+      const from = phone ? [vw * 0.62, vh * 0.225] : [vw * 0.725, vh * 0.35], to = [left + RING.x * k1, top + RING.y * k1];
+      const go = inOut(between(p, 0.02, 0.62)), k = Math.exp(mix(Math.log(k0), Math.log(k1), go)), at = (k - k0) / (k1 - k0);
+      const x = mix(from[0], to[0], at), y = mix(from[1], to[1], at), seen = between(p, 0.13, 0.17);
 
-  useEffect(() => {
-    const v = film.current;
-    if (!v || !src) return;
-    if (play && seen) v.play().catch(() => setPlay(false));
-    else v.pause();
-  }, [play, seen, src]);
+      const photo = saturn.current!, pw = (RING.long * k) / PHOTO.long / photo.offsetWidth;
+      photo.style.transform = `translate(${x}px,${y}px) rotate(${mix(phone ? -17 : -9, -24, between(p, 0, 0.17))}deg) scale(${pw}) translate(${-PHOTO.x * photo.offsetWidth}px,${-PHOTO.y * photo.offsetHeight}px)`;
+      photo.style.opacity = String(1 - between(p, 0.15, 0.2));
 
-  /* The bars follow the film itself, so they can never drift from it. */
-  const draw = useCallback(() => {
-    const t = film.current?.currentTime ?? 0;
-    const now = Math.max(0, steps.filter((s) => t >= s.at - 0.02).length - 1);
-    setI(now);
-    steps.forEach((s, n) => {
-      const done = (t - s.at) / ((steps[n + 1]?.at ?? END) - s.at);
-      const bar = bars.current[n];
-      if (bar) bar.style.transform = `scaleX(${n === now ? Math.max(0.02, Math.min(1, done)) : 0})`;
-    });
-  }, []);
-  useEffect(() => {
-    if (!play || !seen) return draw();
-    let id = requestAnimationFrame(function tick() {
-      draw();
-      id = requestAnimationFrame(tick);
-    });
-    return () => cancelAnimationFrame(id);
-  }, [play, seen, draw]);
+      const win = home.current!, s = k / k1;
+      win.style.width = `${w}px`;
+      win.style.height = `${w * 0.625}px`;
+      win.style.transform = `translate(${x - RING.x * k}px,${y - RING.y * k}px) scale(${s})`;
+      win.style.borderRadius = `${14 / s}px`;
+      win.style.opacity = String(seen);
+      sky.current!.style.opacity = String(0.62 * between(p, 0.3, 0.5));
 
-  const go = (n: number) => {
-    if (film.current) film.current.currentTime = steps[n].at + (play ? 0 : 4.9);
-    setI(n);
-  };
+      const gone = between(p, 0.02, 0.13);
+      words.current!.style.opacity = String(1 - gone);
+      words.current!.style.transform = `translateY(${-60 * gone}px)`;
+      words.current!.style.visibility = gone === 1 ? "hidden" : "";
 
+      const n = Math.floor(between(p, 0.66, 0.92) * (STRIPS + 0.99)) - 1;
+      typed.current!.style.opacity = strips.current!.style.opacity = n < 0 ? "0" : "1";
+      strips.current!.style.transform = `translateY(${(-Math.max(0, n) * 100) / STRIPS}%)`;
+    };
+    draw();
+    const stop = scrollYProgress.on("change", draw);
+    addEventListener("resize", draw);
+    return () => (stop(), removeEventListener("resize", draw));
+  }, [scrollYProgress, still]);
+
+  const share = (v: number, of: number) => `${(v / of) * 100}%`;
   return (
-    <section id="top" data-field="#8badff" className="bg-work pb-20 sm:pb-28">
-      <div className="wrap">
-        <div className="grid grid-cols-1 items-center gap-y-12 pt-8 lg:min-h-[min(calc(100svh-68px),900px)] lg:grid-cols-[minmax(0,6.4fr)_minmax(0,5.6fr)] lg:pt-0 lg:pb-10">
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease }}>
-            <h1 className="h1">A coding agent that runs on your machine and answers to you.</h1>
-            <p className="mt-7 max-w-[29em] text-[19px] leading-[1.5]">
-              Demesne reads your project, asks before it edits, and then tries the change to prove it works. Use a model on
-              your own hardware or a plan you already pay for.
-            </p>
-            <div className="mt-8 max-w-[600px]">
-              <Install />
-              <p className="mt-3 text-sm">
-                macOS on Apple silicon, and Linux.{" "}
-                <a href={RELEASES} className="link">
-                  {info.tag}
-                </a>
-                , MIT licensed.
-              </p>
-              <button onClick={watchFilm} className="group mt-6 inline-flex h-11 items-center gap-3 font-semibold">
-                <span className="grid h-11 w-11 place-items-center rounded-full border-2 border-ink transition-colors group-hover:bg-ink group-hover:text-white">
-                  <Play size={14} fill="currentColor" className="ml-0.5" />
-                </span>
-                Watch the film, 51 seconds
-              </button>
-            </div>
-          </motion.div>
-          {/* The window starts here at an angle and settles into the film's place below as you scroll. */}
-          <div ref={float} id="float" aria-hidden>
-            <img src={asset("run-s.webp")} srcSet={`${asset("run-s.webp")} 1280w, ${asset("run.webp")} 2560w`} sizes="(max-width: 1024px) 92vw, 760px" width={2560} height={1600} alt="" fetchPriority="high" />
+    <section ref={section} id="top" className="open" style={still ? { height: "100svh" } : undefined}>
+      <div>
+        <div ref={sky} aria-hidden className="absolute inset-0 bg-cover bg-center opacity-0" style={{ backgroundImage: `url(${asset("sky.webp")})` }} />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/5 bg-gradient-to-t from-space to-transparent" />
+        <div ref={home} className="home ring-1 ring-white/15" style={{ opacity: 0 }}>
+          <img src={asset("home.webp")} srcSet={`${asset("home-s.webp")} 1440w, ${asset("home.webp")} 2880w`} sizes="150vw" width={2880} height={1800} alt="Demesne’s home page, with Saturn in its sky and a box to ask in" />
+          <img ref={typed} src={asset("home-typed.webp")} srcSet={`${asset("home-typed-s.webp")} 1440w, ${asset("home-typed.webp")} 2880w`} sizes="150vw" width={2880} height={1800} alt="" style={{ opacity: 0 }} />
+          <div className="typing" style={{ left: share(BOX.x, STILL), top: share(BOX.y, 3000), width: share(BOX.w, STILL), height: share(BOX.h, 3000) }}>
+            <img ref={strips} src={asset("typing.webp")} width={1510} height={214 * STRIPS} alt="Make a site for our exhibition about storms on other planets." style={{ opacity: 0 }} />
           </div>
         </div>
-
-        <div className="mt-14 sm:mt-20">
-          <div id="run" ref={stage} className="shot film window">
-            <video
-              ref={film}
-              src={src}
-              poster={asset("run.webp")}
-              muted
-              loop
-              playsInline
-              preload="auto"
-              width={2560}
-              height={1600}
-              onPlaying={() => setBegun(true)}
-              onSeeked={() => (setBegun(true), draw())}
-              /* Until it plays, a phone sees the bright half. */
-              data-focus={focus}
-              aria-label="A real run in Demesne: someone asks to sort the worlds on an exhibition site by wind speed, approves the edit, and Demesne clicks the new button in its browser to check it"
-            />
+        <img
+          ref={saturn} className="saturn w-[150vw] md:w-[100vw]" src={asset("saturn.webp")} srcSet={`${asset("saturn-s.webp")} 1920w, ${asset("saturn.webp")} 3840w`} sizes="(max-width: 760px) 180vw, 110vw"
+          width={3840} height={1963} alt="Saturn and its rings, photographed by the Cassini spacecraft" fetchPriority="high"
+        />
+        <div ref={words} className="absolute inset-0 flex items-end bg-[radial-gradient(90%_85%_at_0%_100%,var(--color-space)_30%,transparent)]">
+          <div className="wrap w-full pb-8 sm:pb-14">
+            <h1 className="h1 max-w-[12.5em]">A coding agent that runs on your machine and answers to you.</h1>
+            <p className="lead mt-5 max-w-[33em] text-paper/80!">
+              It reads your project, asks before it edits, and then tries the change to prove it works. Use a model on your own
+              hardware or a plan you already pay for.
+            </p>
+            <div className="mt-7 flex flex-col gap-x-7 gap-y-4 lg:flex-row lg:items-center">
+              <Install />
+              <button onClick={watchFilm} className="group inline-flex h-[52px] items-center gap-3 self-start font-medium">
+                <span className="grid h-11 w-11 place-items-center rounded-full border border-white/35 bg-space/50 transition-colors group-hover:bg-paper group-hover:text-space">
+                  <Play size={14} fill="currentColor" className="ml-0.5" />
+                </span>
+                Watch the film
+              </button>
+            </div>
+            <p className="mt-4 text-sm text-mute">
+              macOS on Apple silicon, and Linux.{" "}
+              <a href={RELEASES} className="link">
+                {info.tag}
+              </a>
+              , MIT licensed.
+            </p>
           </div>
-
-          <div role="tablist" aria-label="The run, step by step" className="relative mt-9 grid grid-cols-1 items-start gap-x-8 gap-y-6 sm:grid-cols-3">
-            {steps.map((s, n) => {
-              const on = n === i;
-              return (
-                <button
-                  key={s.title}
-                  id={`run-${n}`}
-                  role="tab"
-                  aria-selected={on}
-                  aria-controls="run"
-                  tabIndex={on ? 0 : -1}
-                  onClick={() => go(n)}
-                  onKeyDown={(e) => {
-                    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-                    if (!d) return;
-                    const to = (n + d + steps.length) % steps.length;
-                    go(to);
-                    document.getElementById(`run-${to}`)?.focus();
-                  }}
-                  className="group text-left"
-                >
-                  <span className="relative block h-[3px] overflow-hidden rounded-full bg-ink/20 transition-colors group-hover:bg-ink/40">
-                    <span ref={(e) => void (bars.current[n] = e)} className="absolute inset-0 origin-left bg-ink" style={{ transform: "scaleX(0)" }} />
-                  </span>
-                  <span className={`mt-3.5 block text-lg font-semibold tracking-[-0.015em] transition-opacity ${on ? "" : "opacity-75 group-hover:opacity-100"}`}>{s.title}</span>
-                  <span className={`mt-0.5 block text-[16px] leading-snug transition-opacity ${on ? "" : "opacity-75 group-hover:opacity-100"}`}>{s.text}</span>
-                </button>
-              );
-            })}
-          </div>
-          <button onClick={() => setPlay(!play)} className="mt-5 inline-flex h-11 items-center gap-2 text-[15px] font-semibold">
-            {play ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
-            {play ? "Pause" : "Play the run"}
-          </button>
         </div>
       </div>
     </section>
