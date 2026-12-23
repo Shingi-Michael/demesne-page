@@ -8,7 +8,7 @@ const RATE = 48000, BAR = BEAT * 4;
 const LEAD = 0.025;
 const files = import.meta.glob("./music/*.mp3", { query: "?url", import: "default", eager: true }) as Record<string, string>;
 /** Film bar, bar of the take, how many bars, level. The steady part, the swell, the wide part, its brightest turn, the last chords. */
-const arrangement: [number, number, number, number][] = [[2, 24, 8, 1], [10, 59, 1, 0.8], [11, 40, 4, 0.88], [15, 72, 5, 1], [20, 84, 2, 1.3]];
+const arrangement: [number, number, number, number][] = [[2, 24, 8, 1], [10, 59, 1, 0.8], [11, 40, 4, 0.88], [15, 72, 5, 1], [20, 84, 2, 1.7]];
 /** One chord for each photograph: the bar of the take it is lifted from, and its level. Four soft ones, then four from the wide part. */
 const stabs = [[76, 0.95], [78, 1], [80, 1.05], [82, 1.1], [40, 0.55], [42, 0.6], [66, 0.66], [67, 0.72]];
 
@@ -75,7 +75,7 @@ export async function score(secs: number) {
   /* The photographs: a drum and a chord on each, growing. */
   stabs.forEach(([bar, vol], i) => {
     const t = at(START + i);
-    play(sound.main, t, { from: bar * BAR + LEAD - 0.01, len: 0.62, vol, out: 0.4, to: band, send: [hall, 0.4] });
+    play(sound.main, t, { from: bar * BAR + LEAD - 0.01, len: 0.62, vol, out: 0.4, to: band, send: [hall, i === 7 ? 0.9 : 0.4] });
     play(sound.hit, t, { from: 0.01, len: 1.4, vol: i % 4 === 0 ? 0.75 : 0.5, out: 1.1, rate: i % 2 ? 1.12 : 1, send: [hall, 0.25] });
   });
 
@@ -84,8 +84,10 @@ export async function score(secs: number) {
     play(sound.main, bar * BAR - 0.02, { from: from * BAR + LEAD - 0.02, len: bars * BAR + 0.01, vol, in: 0.01, out: 0.02, to: band });
   /* "Three jobs at once": the beat stops, and one chord rings while the next part swells. */
   play(sound.main, 10 * BAR, { from: 54 * BAR + LEAD - 0.01, len: 2.4, vol: 0.6, out: 1.4, to: band, send: [hall, 0.4] });
-  /* The logo: a deep drum under the last chords, and the room around them. */
-  play(sound.hit, 19 * BAR, { from: 0.01, vol: 0.8, out: 1.5, rate: 0.84, send: [cathedral, 0.2] });
+  /* The logo: the beat's last moment carries over in the room, a deep drum lands, and the last chords ring. */
+  play(sound.main, 19 * BAR - 0.6, { from: 76 * BAR + LEAD - 0.6, len: 0.6, to: null, in: 0.3, send: [cathedral, 0.5] });
+  play(sound.whoosh, 19 * BAR - 1.6, { vol: 0.8, rate: 0.5, send: [cathedral, 0.3] });
+  play(sound.hit, 19 * BAR, { from: 0.01, vol: 1.3, out: 1.5, rate: 0.84, send: [cathedral, 0.4] });
   for (const [bar, from] of [[19, 76], [20, 84]]) play(sound.main, bar * BAR, { from: from * BAR + LEAD, len: 2, to: null, out: 1.4, send: [cathedral, 0.6] });
 
   /* What happens on screen. The app shots start on beats 4, 16 and 28. */
@@ -95,17 +97,17 @@ export async function score(secs: number) {
   };
   const soft = ac.createBiquadFilter();
   soft.type = "lowpass";
-  soft.frequency.value = 3400;
+  soft.frequency.value = 4500;
   soft.connect(master);
-  play(sound.typing, at(4) + 0.55, { from: 0.4, len: 2.55, vol: 1.9, in: 0.02, out: 0.05, pan: -0.1, to: soft });
-  makeRoom(at(4) + 0.55, 2.5, 0.88);
+  play(sound.typing, at(4) + 0.55, { from: 0.4, len: 2.55, vol: 3.4, in: 0.02, out: 0.05, pan: -0.1, to: soft });
+  makeRoom(at(4) + 0.55, 2.5, 0.8);
   /** One firm press: the loudest key of the typing, with a low knock under it. */
   const press = (t: number, vol: number, step = 0.7) => {
-    play(sound.typing, t, { from: 3.99, len: 0.12, vol: vol * 11, out: 0.05, send: [hall, 0.08] });
+    play(sound.typing, t, { from: 3.99, len: 0.12, vol: vol * 17, out: 0.05, send: [hall, 0.08] });
     const o = ac.createOscillator(), g = ac.createGain();
     o.frequency.setValueAtTime(420, t);
     o.frequency.exponentialRampToValueAtTime(170, t + 0.04);
-    g.gain.setValueAtTime(vol * 0.35, t);
+    g.gain.setValueAtTime(vol * 0.55, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
     o.connect(g).connect(master);
     o.start(t);
@@ -116,17 +118,17 @@ export async function score(secs: number) {
   press(at(16) + 3.88, 0.9);
   press(at(28) + 1.55, 1);
   const whoosh = (b: number, vol: number, rate = 1, pan = 0) => play(sound.whoosh, at(b) - 0.8 / rate, { vol, rate, pan, send: [hall, 0.25] });
-  for (const b of [4, 16, 28, 40, 56]) whoosh(b, 0.4, 0.85);
+  for (const b of [4, 16, 28, 40, 56]) whoosh(b, 0.6, 0.85);
   /* The words between shots each land on a soft drum. */
   for (const b of [12, 24, 36, 52]) {
-    whoosh(b, 0.34, 1);
-    play(sound.hit, at(b), { from: 0.01, vol: 0.4, out: 1, send: [hall, 0.2] });
+    whoosh(b, 0.55, 1);
+    play(sound.hit, at(b), { from: 0.01, vol: 0.75, out: 1.1, send: [hall, 0.3] });
   }
-  play(sound.hit, at(40), { from: 0.01, vol: 0.5, out: 1 });
+  for (const b of [4, 40]) play(sound.hit, at(b), { from: 0.01, vol: 0.7, out: 1.1, send: [hall, 0.3] });
   /* Windows and posters sliding in, then one press for each theme. */
-  [44, 46.5, 49, 58, 60].forEach((b, i) => whoosh(b, 0.5, 1.2, (i % 2) * 0.6 - 0.3));
+  [44, 46.5, 49, 58, 60].forEach((b, i) => whoosh(b, 0.75, 1.2, (i % 2) * 0.6 - 0.3));
   for (let b = 62; b < 68; b++) {
-    whoosh(b, 0.32, 1.6, b % 2 ? 0.4 : -0.4);
+    whoosh(b, 0.45, 1.6, b % 2 ? 0.4 : -0.4);
     press(at(b), 0.7, 1);
   }
 
