@@ -11,11 +11,11 @@ const cues: [number, string][] = [
 ];
 /** The light pictures. Over every other one the top bar's words are white. */
 const light = ["#9c9794", "#9f8869", "#b2afae"];
-const LABEL = "The Demesne film, without words or sound: pictures of planets, then the app in its dark theme. You ask for a site about storms on other planets. It shows a change and waits for your yes, then tries the page itself. Three jobs run at once, three pages come back. Then a ringed planet passes in front of the last page, draws away into space, swings round to draw the d and comes to rest as its full stop.";
+const LABEL = "The Demesne film, with music and no words: pictures of planets, then the app in its dark theme. You ask for a site about storms on other planets. It shows a change and waits for your yes, then tries the page itself. Three jobs run at once, three pages come back. Then a ringed planet passes in front of the last page, draws away into space, swings round to draw the d and comes to rest as its full stop.";
 const small = () => matchMedia("(max-width: 700px)").matches;
 const source = () => asset(small() ? "film-s.mp4" : "film.mp4");
 
-/** Opens the film over the page, from the start. */
+/** Opens the film over the page, from the start and with sound. */
 export function watchFilm() {
   const box = document.getElementById("film-player") as HTMLDialogElement | null, v = box?.querySelector("video");
   if (!box || !v) return;
@@ -43,7 +43,7 @@ export function FilmPlayer() {
   );
 }
 
-/** The film across the whole page. It plays through once and stops on its last frame. */
+/** The film across the whole page. It plays through once, muted, and stops on its last frame. */
 export default function Film() {
   const section = useRef<HTMLElement>(null), film = useRef<HTMLVideoElement>(null);
   const near = useInView(section, { margin: "600px", once: true }), seen = useInView(section, { amount: 0.45 });
@@ -78,7 +78,7 @@ export default function Film() {
         className="absolute right-4 bottom-4 inline-flex h-12 items-center gap-2.5 rounded-[10px] bg-ink px-5 font-semibold text-white transition-transform hover:-translate-y-0.5 active:translate-y-0 sm:right-8 sm:bottom-8"
       >
         <Play size={15} fill="currentColor" />
-        Watch full screen
+        Play with sound
       </button>
     </section>
   );

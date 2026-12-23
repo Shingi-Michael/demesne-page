@@ -68,9 +68,8 @@ line before adding one.
 in the app: flat and close, in the dark Milky Way theme, with `film/space` behind it. It ends on the ringed
 planet in `film/space.ts`: it passes in front of the last page and hides it, draws away, swings round the
 bowl of the d and rests as its full stop. `where()` in `film.ts` holds that flight. Nothing is filmed live: `film.ts` can draw
-any frame by its number from stills of the app, one for each state of the run. The film has no words and, for
-now, no music; every cut lands on a beat (100 a minute), so a track can be laid under it without drawing it
-again.
+any frame by its number from stills of the app, one for each state of the run. The film has music and no
+words. Every cut lands on a beat (100 a minute), so the music can be changed without drawing it again.
 
 The stills are four times the size of the window, too large to keep here. `FILM=1` takes them, in the
 `demesne-cli` checkout described above:
@@ -93,6 +92,21 @@ has time for: look for the ones `film.ts` names, or change the names there. Then
 
 `film-s.mp4` is the same at 960 x 540 and `-crf 29`, for phones; `film.webp` is the first frame. `cues` in `Film.tsx` are the film's background
 colours, so the top bar can follow them.
+
+### Music
+
+`film/music/band-groove.m4a` is the finished track, 39 seconds long. A new render has no sound, so put the
+track under both files:
+
+    for f in film film-s; do
+      ffmpeg -i public/assets/$f.mp4 -i film/music/band-groove.m4a -map 0:v -map 1:a -c copy \
+        -movflags +faststart $f.mp4 && mv $f.mp4 public/assets/
+    done
+
+It was made with ElevenLabs (Eleven Music and Sound Effects) on a Creator plan. That plan allows commercial
+use online, but not in film, television, radio or large games, and not in a music library. See the
+[Eleven Music terms](https://elevenlabs.io/eleven-music-model-specific-terms) before using the music anywhere
+other than this page.
 
 ## Working on it
 
