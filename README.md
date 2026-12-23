@@ -84,7 +84,7 @@ colours, so the top bar can follow them.
 ### Music
 
 The recordings in `film/music` were made with ElevenLabs (Eleven Music and Sound Effects) on a Creator
-plan: `main.mp3` is one take at 100 beats a minute in D, and `end.mp3` and `chord.mp3` are the last chord.
+plan. `main.mp3` is one take at 100 beats a minute in D; `score.ts` picks its bars and lists where they go.
 That plan allows commercial use online, but not in film, television, radio or large games, and not in a
 music library. See the [Eleven Music terms](https://elevenlabs.io/eleven-music-model-specific-terms)
 before using the music anywhere other than this page.

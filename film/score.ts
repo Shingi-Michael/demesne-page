@@ -1,19 +1,21 @@
 import { BEAT, START } from "./time";
 
-/* The score. The music is recorded takes in film/music, cut on the bar so every section change lands on a cut in the
-   picture; the hits under the photographs and the sounds of the app are laid on top. 100 beats a minute, in D. */
+/* The score. The music is one recorded take in film/music, cut on the bar so every section change lands on a cut in the
+   picture; the hits under the photographs and the sounds of the app are laid on top. 100 beats a minute, in D major. */
 
 const RATE = 48000, BAR = BEAT * 4;
+/** Where the take's first beat falls, in seconds. */
+const LEAD = 0.025;
 const files = import.meta.glob("./music/*.mp3", { query: "?url", import: "default", eager: true }) as Record<string, string>;
-/** Film bar, bar of the main take, how many bars, level. The groove, its break, the full band, then the piano alone. */
-const arrangement: [number, number, number, number][] = [[2, 4, 2, 1.3], [4, 6, 6, 1.12], [10, 16, 1, 1.2], [11, 17, 7, 0.95], [18, 3, 1, 1.7]];
-/** One chord of the full band for each photograph: the beat of the main take it is lifted from. */
-const stabs = [68, 69, 70, 71, 76, 77, 80, 81];
+/** Film bar, bar of the take, how many bars, level. The steady part, the swell, the wide part, its brightest turn, the last chords. */
+const arrangement: [number, number, number, number][] = [[2, 24, 8, 1], [10, 59, 1, 0.8], [11, 40, 4, 0.88], [15, 72, 5, 1], [20, 84, 2, 1.3]];
+/** One chord for each photograph: the bar of the take it is lifted from, and its level. Four soft ones, then four from the wide part. */
+const stabs = [[76, 0.95], [78, 1], [80, 1.05], [82, 1.1], [40, 0.55], [42, 0.6], [66, 0.66], [67, 0.72]];
 
 export async function score(secs: number) {
   const ac = new OfflineAudioContext(2, Math.ceil((secs + 0.6) * RATE), RATE);
   const at = (b: number) => (b - START) * BEAT;
-  const names = ["main", "roll", "end", "chord", "hit", "whoosh", "typing"] as const;
+  const names = ["main", "hit", "whoosh", "typing"] as const;
   const sound = Object.fromEntries(
     await Promise.all(names.map(async (n) => [n, await ac.decodeAudioData(await (await fetch(files[`./music/${n}.mp3`])).arrayBuffer())])),
   ) as Record<(typeof names)[number], AudioBuffer>;
@@ -38,7 +40,7 @@ export async function score(secs: number) {
     return c;
   };
   const master = ac.createGain(), limit = ac.createDynamicsCompressor();
-  master.gain.value = 0.95;
+  master.gain.value = 0.85;
   limit.threshold.value = -5;
   limit.knee.value = 4;
   limit.ratio.value = 12;
@@ -47,15 +49,8 @@ export async function score(secs: number) {
   master.connect(limit).connect(ac.destination);
   const hall = room(3, 2.4, 0.5), cathedral = room(7, 0.7, 0.6);
   /** The music goes through here, so it can step back for a sound on screen. */
-  const band = ac.createGain(), mud = ac.createBiquadFilter(), air = ac.createBiquadFilter();
-  mud.type = "peaking";
-  mud.frequency.value = 330;
-  mud.Q.value = 0.8;
-  mud.gain.value = -2.5;
-  air.type = "highshelf";
-  air.frequency.value = 7000;
-  air.gain.value = 2;
-  band.connect(mud).connect(air).connect(master);
+  const band = ac.createGain();
+  band.connect(master);
 
   type Play = { from?: number; len?: number; vol?: number; in?: number; out?: number; rate?: number; pan?: number; to?: AudioNode | null; send?: [AudioNode, number] };
   const play = (buf: AudioBuffer, t: number, { from = 0, len = buf.duration - from, vol = 1, in: fadeIn = 0.004, out = 0.02, rate = 1, pan = 0, to = master, send }: Play = {}) => {
@@ -77,27 +72,21 @@ export async function score(secs: number) {
     }
   };
 
-  /* The photographs: a hit and a chord on each, growing. */
-  stabs.forEach((from, i) => {
-    const t = at(START + i), grow = 0.62 + i * 0.045;
-    play(sound.main, t, { from: from * BEAT, len: 0.6, vol: grow, out: 0.42, to: band, send: [hall, 0.6] });
-    play(sound.hit, t, { from: 0.01, len: 1.4, vol: (i === 0 ? 0.75 : 0.5) * (i % 4 === 0 ? 1.2 : 1), out: 1.1, rate: i % 2 ? 1.12 : 1, send: [hall, 0.25] });
+  /* The photographs: a drum and a chord on each, growing. */
+  stabs.forEach(([bar, vol], i) => {
+    const t = at(START + i);
+    play(sound.main, t, { from: bar * BAR + LEAD - 0.01, len: 0.62, vol, out: 0.4, to: band, send: [hall, 0.4] });
+    play(sound.hit, t, { from: 0.01, len: 1.4, vol: i % 4 === 0 ? 0.75 : 0.5, out: 1.1, rate: i % 2 ? 1.12 : 1, send: [hall, 0.25] });
   });
-  /* A long low note played backwards, breathing in before the app arrives. */
-  const breath = ac.createBuffer(2, sound.roll.length, RATE);
-  for (const ch of [0, 1]) breath.copyToChannel(sound.roll.getChannelData(ch).slice().reverse(), ch);
-  play(breath, at(4) - 1.5, { from: breath.duration - 2.25, len: 1.5, vol: 0.8, in: 0.7, send: [hall, 0.4] });
 
-  /* The take, bar by bar. Joins are 10 ms, just ahead of the beat. */
+  /* The take, bar by bar. Joins are a few hundredths of a second, just ahead of the beat. */
   for (const [bar, from, bars, vol] of arrangement)
-    play(sound.main, bar * BAR - 0.012, { from: from * BAR - 0.012, len: bars * BAR + (bar === 18 ? 0.1 : 0.01), vol, in: 0.01, out: bar === 18 ? 0.12 : 0.012, to: band });
-  /* The band stops on one chord, which rings under the piano. */
-  play(sound.main, 18 * BAR - 0.002, { from: 80 * BEAT, len: 0.6, vol: 0.85, out: 0.5, to: band, send: [hall, 0.9] });
-
-  /* The logo: a roll into the last chord, and the low D again a bar later. */
-  play(sound.roll, 19 * BAR - 0.6, { vol: 0.8, in: 0.002, out: 1.6, send: [cathedral, 0.3] });
-  play(sound.end, 19 * BAR, { vol: 1.15, out: 1.2, send: [cathedral, 0.35] });
-  play(sound.chord, 19 * BAR, { from: 0.03, vol: 1.1, out: 1, send: [cathedral, 0.7] });
+    play(sound.main, bar * BAR - 0.02, { from: from * BAR + LEAD - 0.02, len: bars * BAR + 0.01, vol, in: 0.01, out: 0.02, to: band });
+  /* "Three jobs at once": the beat stops, and one chord rings while the next part swells. */
+  play(sound.main, 10 * BAR, { from: 54 * BAR + LEAD - 0.01, len: 2.4, vol: 0.6, out: 1.4, to: band, send: [hall, 0.4] });
+  /* The logo: a deep drum under the last chords, and the room around them. */
+  play(sound.hit, 19 * BAR, { from: 0.01, vol: 0.8, out: 1.5, rate: 0.84, send: [cathedral, 0.2] });
+  for (const [bar, from] of [[19, 76], [20, 84]]) play(sound.main, bar * BAR, { from: from * BAR + LEAD, len: 2, to: null, out: 1.4, send: [cathedral, 0.6] });
 
   /* What happens on screen. The app shots start on beats 4, 16 and 28. */
   const makeRoom = (t: number, len: number, to: number) => {
