@@ -7,7 +7,6 @@ import gaps from "./space/ring.png";
 import stars from "./space/sky.jpg";
 import inter from "./space/inter-600.woff2?url";
 import { BEAT, START, clamp, inOut, mix, out, poses, swift, track } from "./time";
-import { score } from "./score";
 
 /* The film is a function of time: `frame(n)` draws any frame on its own, so parts can be rendered side by side. */
 export const W = 1920, H = 1080, FPS = 60;
@@ -407,12 +406,11 @@ async function ready() {
 }
 
 declare global {
-  interface Window { film: { ready: Promise<void>; frames: number; frame: (n: number) => Promise<void>; jpeg: (n: number) => Promise<string>; wav: () => Promise<string> } }
+  interface Window { film: { ready: Promise<void>; frames: number; frame: (n: number) => Promise<void>; jpeg: (n: number) => Promise<string> } }
 }
 window.film = {
   ready: ready(),
   frames: FRAMES,
   frame,
   jpeg: async (n) => (await frame(n), canvas.toDataURL("image/jpeg", 0.97)),
-  wav: () => score(at(BEATS - START)),
 };

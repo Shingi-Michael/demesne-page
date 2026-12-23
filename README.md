@@ -61,33 +61,21 @@ line before adding one.
 ## The film
 
 `film/` makes the launch film on the page. It opens on the photographs in `film/sky`; the rest uses
-the same 3D parts and captures as the page. Nothing is filmed live: `film.ts` can draw any frame by its
-number, and `score.ts` cuts the recordings in `film/music` to the same beat count and adds the sounds of
-the app. To make it again, with ffmpeg
-and Playwright installed:
+the same 3D parts and captures as the page, and it ends on the ringed planet in `film/space.ts`, which
+becomes the full stop of the d. Nothing is filmed live: `film.ts` can draw any frame by its number. The
+film has no words and, for now, no music; every cut lands on a beat (100 a minute), so a track can be
+laid under it without drawing it again. To make it again, with ffmpeg and Playwright installed:
 
     npm run dev
     mkdir -p /tmp/tape && ffmpeg -i public/assets/run.mp4 -q:v 2 /tmp/tape/%04d.jpg   # or use the tape from above, which is sharper
     node film/render.mjs out stills 200,900,1700   # look at a few frames first
     node film/render.mjs out                       # all of them; split the range to go faster
-    node film/render.mjs out sound
-    ffmpeg -framerate 60 -i out/%05d.jpg -i out/score.wav -c:v libx264 -crf 27 -preset slow \
+    ffmpeg -framerate 60 -i out/%05d.jpg -c:v libx264 -crf 24 -preset medium \
       -pix_fmt yuv420p -vf scale=out_color_matrix=bt709:out_range=tv -colorspace bt709 \
-      -color_primaries bt709 -color_trc iec61966-2-1 -c:a aac -b:a 192k -shortest \
-      -movflags +faststart public/assets/film.mp4
+      -color_primaries bt709 -color_trc iec61966-2-1 -movflags +faststart public/assets/film.mp4
 
-To change only the sound, make `score.wav` and put it in with `-c:v copy` in both files.
-
-`film-s.mp4` is the same at 960 x 540, for phones. `cues` in `Film.tsx` are the film's background
+`film-s.mp4` is the same at 960 x 540 and `-crf 30`, for phones; `film.webp` is the first frame. `cues` in `Film.tsx` are the film's background
 colours, so the top bar can follow them.
-
-### Music
-
-The recordings in `film/music` were made with ElevenLabs (Eleven Music and Sound Effects) on a Creator
-plan. `main.mp3` is one take at 100 beats a minute in D; `score.ts` picks its bars and lists where they go.
-That plan allows commercial use online, but not in film, television, radio or large games, and not in a
-music library. See the [Eleven Music terms](https://elevenlabs.io/eleven-music-model-specific-terms)
-before using the music anywhere other than this page.
 
 ## Working on it
 

@@ -13,11 +13,8 @@ await page.route("**/tape/*.jpg", (r) => r.fulfill({ body: readFileSync(`${TAPE}
 await page.goto(`${URL}?ss=${ss}`);
 await page.waitForFunction(() => window.film);
 await page.evaluate(() => window.film.ready);
-if (a === "sound") writeFileSync(`${out}/score.wav`, Buffer.from(await page.evaluate(() => window.film.wav()), "base64"));
-else {
-  const total = await page.evaluate(() => window.film.frames);
-  const list = a === "stills" ? b.split(",").map(Number) : Array.from({ length: Math.min(total, Number(b ?? total)) - Number(a ?? 0) }, (_, i) => i + Number(a ?? 0));
-  for (const n of list) writeFileSync(`${out}/${String(n).padStart(5, "0")}.jpg`, Buffer.from((await page.evaluate((n) => window.film.jpeg(n), n)).split(",")[1], "base64"));
-  console.log("drew", list.length, "of", total);
-}
+const total = await page.evaluate(() => window.film.frames);
+const list = a === "stills" ? b.split(",").map(Number) : Array.from({ length: Math.min(total, Number(b ?? total)) - Number(a ?? 0) }, (_, i) => i + Number(a ?? 0));
+for (const n of list) writeFileSync(`${out}/${String(n).padStart(5, "0")}.jpg`, Buffer.from((await page.evaluate((n) => window.film.jpeg(n), n)).split(",")[1], "base64"));
+console.log("drew", list.length, "of", total);
 await browser.close();
