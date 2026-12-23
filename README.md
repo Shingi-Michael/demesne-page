@@ -96,6 +96,10 @@ has time for: look for the ones `film.ts` names, or change the names there. Then
       -pix_fmt yuv420p -vf scale=out_color_matrix=bt709:out_range=tv -colorspace bt709 \
       -color_primaries bt709 -color_trc iec61966-2-1 -movflags +faststart public/assets/film.mp4
 
+For a 4K master, put larger copies of the pictures in one folder (`mars-blue.jpg` and the rest of `film/sky`, 4096 px wide
+from the originals above, and `sky.jpg`), take the `site` and `threads` stills with `CLOSE=2` as well (use `close-edit`, and
+the `big-ribbon-` stills in place of the small ones), and draw with `PX=2 BIG=that-folder`. The page keeps the 1080p file: the 4K one is many times larger.
+
 `film-s.mp4` is the same at 960 x 540 and `-crf 29`, for phones; `film.webp` is the first frame. `cues` in `Film.tsx` are the film's background
 colours, so the top bar can follow them.
 

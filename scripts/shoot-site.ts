@@ -156,6 +156,9 @@ try {
   const rect = async (q: string) => { const b = (await page.locator(q).first().boundingBox())!; console.log("rect", q, JSON.stringify(b)); return { x: Math.floor(b.x), y: Math.floor(b.y), width: Math.ceil(b.width + 1), height: Math.ceil(b.height + 1) }; };
   const clip = (n: string, box: { x: number; y: number; width: number; height: number }) => page.screenshot({ path: join(output, `${n}.png`), clip: box });
   const shot = async (n: string) => { await page.screenshot({ path: join(output, `${n}.png`) }); console.log("shot", n); };
+  // CLOSE=2 also takes the parts the film flies up to at that many times the stills' size, for the 4K film.
+  const sharp = Number(process.env.CLOSE ?? 0), cdp = sharp ? await page.context().newCDPSession(page) : undefined;
+  const close = async (n: string, box: { x: number; y: number; width: number; height: number }) => { if (cdp) writeFileSync(join(output, `${n}.png`), Buffer.from((await cdp.send("Page.captureScreenshot", { format: "png", clip: { ...box, scale: sharp } })).data, "base64")); };
   const has = (t: string, ms = 20000) => page.waitForFunction((x) => document.body.innerText.includes(x), t, { timeout: ms });
   const send = async (t: string) => { await page.fill("textarea", t); await wait(300); await page.keyboard.press("Enter"); };
   if (scene === "home") {
@@ -184,7 +187,7 @@ try {
       await page.locator(".approval-row", { hasText: step === "write" ? "sort.js" : "index.html" }).first().waitFor(); await wait(700); mark(`ask-${step}`);
       const diff = page.locator(".approval-row").getByText("diff", { exact: true }).first();
       if (await diff.count()) { await diff.click(); await wait(2600); }
-      await shot(`site-ask-${step}`); mark(`allow-${step}`); await allow.click(); await wait(400);
+      await shot(`site-ask-${step}`); await close(`close-${step}`, { x: 100, y: 350, width: 600, height: 370 }); mark(`allow-${step}`); await allow.click(); await wait(400);
     }
     // Every state from the yes to the answer, one after another.
     if (film4) for (let i = 0; i < 30 && !(await page.evaluate(() => document.body.innerText.includes("across the room"))); i++) await shot(`run-${String(i).padStart(2, "0")}`);
@@ -210,8 +213,8 @@ try {
     await send(split); await has("Three threads are on it"); const r = page.locator("#threads-ribbon"); await r.waitFor();
     if (film4) {
       await r.locator(".pr-bar").click(); await page.mouse.move(700, 890); await wait(900); const bar = await rect("#threads-ribbon"), last = await rect("#threads-ribbon .tr-item:last-child"), box = { ...bar, height: last.y + last.height + 10 - bar.y };
-      for (let i = 0; i < 60 && !(await page.evaluate(() => /Answer\b/.test((document.querySelector("#threads-ribbon") as HTMLElement).innerText))); i++) { await clip(`ribbon-${String(i).padStart(2, "0")}`, box); await wait(250); }
-      await wait(1500); await clip("ribbon-end", box);
+      for (let i = 0; i < 60 && !(await page.evaluate(() => /Answer\b/.test((document.querySelector("#threads-ribbon") as HTMLElement).innerText))); i++) { await clip(`ribbon-${String(i).padStart(2, "0")}`, box); await close(`big-ribbon-${String(i).padStart(2, "0")}`, box); await wait(250); }
+      await wait(1500); await clip("ribbon-end", box); await close("big-ribbon-end", box);
     }
     await has("asks you", 30000); await wait(5000);
     if (!film4) await r.locator(".pr-bar").click(); await wait(900); await page.mouse.move(700, 890); await shot(`threads-${theme}`);

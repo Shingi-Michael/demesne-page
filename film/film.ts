@@ -12,9 +12,11 @@ import { BEAT, START, clamp, inOut, mix, out } from "./time";
 export const W = 1920, H = 1080, FPS = 60;
 const at = (beat: number) => beat * BEAT;
 
+/** Pixels to a unit: 1 draws the film at 1080p, 2 at 4K. Everything below is laid out in 1080p units. */
+const PX = Number(new URLSearchParams(location.search).get("px") ?? 1);
 const canvas = document.createElement("canvas");
-canvas.width = W;
-canvas.height = H;
+canvas.width = W * PX;
+canvas.height = H * PX;
 document.body.append(canvas);
 const ctx = canvas.getContext("2d")!;
 ctx.imageSmoothingQuality = "high";
@@ -22,7 +24,7 @@ ctx.imageSmoothingQuality = "high";
 /* Only the planet at the end is a solid object. */
 const SS = Number(new URLSearchParams(location.search).get("ss") ?? 1.5);
 const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(SS);
+renderer.setPixelRatio(SS * PX);
 renderer.setSize(W, H, false);
 renderer.setClearColor(0, 0);
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -85,11 +87,11 @@ function through([x, y, w]: View) {
   ctx.translate(-x, -y);
 }
 /** The states of a run up to now, each fading in over the one before. */
-async function states(t: number, list: [number, string][], draw: (img: HTMLImageElement) => void, fade = 0.16) {
+async function states(t: number, list: [number, string][], draw: (img: HTMLImageElement, name: string) => void, fade = 0.16) {
   const n = Math.max(0, list.filter(([s]) => t >= s).length - 1), k = clamp((t - list[n][0]) / fade);
-  if (n && k < 1) draw(await still(list[n - 1][1]));
+  if (n && k < 1) draw(await still(list[n - 1][1]), list[n - 1][1]);
   ctx.globalAlpha *= n ? k : 1;
-  draw(await still(list[n][1]));
+  draw(await still(list[n][1]), list[n][1]);
 }
 /** A button going down and up again. */
 const press = (t: number) => Math.sin(Math.PI * clamp(t / 0.26));
@@ -112,8 +114,8 @@ async function sheet(x: number, y: number, w: number, h: number, r: number, px: 
   const a = ctx.globalAlpha;
   ctx.save();
   ctx.shadowColor = "rgba(0,0,0,0.7)";
-  ctx.shadowBlur = 70;
-  ctx.shadowOffsetY = 26;
+  ctx.shadowBlur = 70 * PX; // shadows are measured in the canvas's own pixels
+  ctx.shadowOffsetY = 26 * PX;
   ctx.fillStyle = "#07080d";
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
@@ -198,22 +200,22 @@ function fix(t: number) {
   renderer.render(end, camera);
 }
 /** Where the moments of one blurred frame are added up. */
-const blur = Object.assign(document.createElement("canvas"), { width: W, height: H }).getContext("2d", { willReadFrequently: true })!;
+const blur = Object.assign(document.createElement("canvas"), { width: W * PX, height: H * PX }).getContext("2d", { willReadFrequently: true })!;
 /** The planet, as a shutter open for half the frame sees it: the further it moves in that time, the more moments are laid over each other. */
 function flown(t: number) {
   const open = 0.5 / FPS, a = where(t - open / 2), b = where(t + open / 2);
   const size = (p: number[]) => (SIZE * camera.position.z * 2.3) / p[2];
-  const n = Math.min(24, Math.ceil(Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.abs(size(a) - size(b))) / 2.5));
+  const n = Math.min(24 * PX, Math.ceil((PX * Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.abs(size(a) - size(b)))) / 2.5));
   if (n < 2) {
     fix(t);
     return gl();
   }
-  const sum = new Float32Array(W * H * 4);
+  const sum = new Float32Array(W * H * PX * PX * 4);
   for (let i = 0; i < n; i++) {
     fix(t + ((i + 0.5) / n - 0.5) * open);
-    blur.clearRect(0, 0, W, H);
-    blur.drawImage(renderer.domElement, 0, 0, W, H);
-    const one = blur.getImageData(0, 0, W, H).data;
+    blur.clearRect(0, 0, W * PX, H * PX);
+    blur.drawImage(renderer.domElement, 0, 0, W * PX, H * PX);
+    const one = blur.getImageData(0, 0, W * PX, H * PX).data;
     for (let k = 0; k < one.length; k += 4) {
       const a = one[k + 3];
       if (!a) continue;
@@ -223,7 +225,7 @@ function flown(t: number) {
       sum[k + 3] += a;
     }
   }
-  const all = blur.createImageData(W, H);
+  const all = blur.createImageData(W * PX, H * PX);
   for (let k = 0; k < sum.length; k += 4) {
     const a = sum[k + 3];
     if (!a) continue;
@@ -231,7 +233,7 @@ function flown(t: number) {
     all.data[k + 3] = a / n;
   }
   blur.putImageData(all, 0, 0);
-  ctx.drawImage(blur.canvas, 0, 0);
+  ctx.drawImage(blur.canvas, 0, 0, W, H);
 }
 
 /* ---- The cut ---- */
@@ -273,7 +275,12 @@ export const shots: Shot[] = [
       through([v[0], v[1], (v[2] * creep) / mix(0.94, 1, come)]);
       await sheet(0, 0, 5120, 3200, 52, 5, async () => {
         const runs: [number, string][] = [[0, "run-open"], [0.65, "run-sent"], [1.55, "site-ask-write"], [2.35, "site-ask-edit"], [yes + 0.95, "run-00"], [yes + 1.5, "run-01"], [click + 0.55, "run-02"], [click + 1.2, "site-done"]];
-        await states(t, runs, (img) => ctx.drawImage(img, 0, 0));
+        /* The camera reads the change from so near that it needs that part taken twice as large. */
+        const near = await still("close-edit");
+        await states(t, runs, (img, name) => {
+          ctx.drawImage(img, 0, 0);
+          if (name === "site-ask-edit") ctx.drawImage(near, 400, 1400, 2400, 1480);
+        });
         ctx.globalAlpha = 1;
         dim(1690, 1743, 287, 105, 52, press(t - yes));
         /* The page from the click on, drawn a frame at a time. */
@@ -331,7 +338,7 @@ export const shots: Shot[] = [
       ctx.scale(S, S);
       ctx.translate(-1045, -289);
       await sheet(0, 0, 2090, 579, 68, 2, () =>
-        states(t, [[0, "ribbon-00"], [0.5, "ribbon-08"], [0.95, "ribbon-21"], [1.35, "ribbon-25"], [2.05, "ribbon-end"]], (img) => ctx.drawImage(img, -130, -25)),
+        states(t, [[0, "ribbon-00"], [0.5, "ribbon-08"], [0.95, "ribbon-21"], [1.35, "ribbon-25"], [2.05, "ribbon-end"]], (img) => ctx.drawImage(img, -130, -25, 2228, 620)),
       );
       ctx.restore();
     },
@@ -423,6 +430,7 @@ export const FRAMES = Math.round(at(BEATS - START) * FPS);
 
 async function frame(n: number) {
   const t = n / FPS + at(START), shot = shots.find((s) => t < at(s.to) - 1e-6) ?? shots[shots.length - 1];
+  ctx.setTransform(PX, 0, 0, PX, 0, 0);
   ctx.globalAlpha = 1;
   ctx.fillStyle = "#04060b";
   ctx.fillRect(0, 0, W, H);

@@ -1,6 +1,7 @@
-/** Renders the film. See the README. node film/render.mjs OUT [first] [last] [ss]; `stills 0,40,90` in place of first..last draws only those. */
+/** Renders the film. See the README. node film/render.mjs OUT [first] [last] [ss]; `stills 0,40,90` in place of first..last draws only those.
+    PX=2 draws it at 4K; BIG is a folder of larger copies of the pictures in film/sky and film/space. */
 import { createRequire } from "node:module";
-import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const [, , out, a, b, ss = "1.5"] = process.argv;
 const STILLS = process.env.STILLS ?? "/tmp/stills", URL = process.env.URL ?? "http://localhost:5173/demesne-page/film/";
@@ -10,7 +11,11 @@ const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
 page.on("pageerror", (e) => console.log("ERR", e.message));
 page.on("console", (m) => m.type() === "error" && console.log(m.text().slice(0, 300)));
 await page.route("**/stills/*.jpg", (r) => r.fulfill({ body: readFileSync(`${STILLS}/${r.request().url().split("/").pop()}`), contentType: "image/jpeg" }));
-await page.goto(`${URL}?ss=${ss}`);
+if (process.env.BIG) await page.route(/\/(sky|space)\/[\w-]+\.jpg$/, (r) => {
+  const f = `${process.env.BIG}/${r.request().url().split("/").pop()}`;
+  return existsSync(f) ? r.fulfill({ body: readFileSync(f), contentType: "image/jpeg" }) : r.continue();
+});
+await page.goto(`${URL}?ss=${ss}&px=${process.env.PX ?? 1}`);
 await page.waitForFunction(() => window.film);
 await page.evaluate(() => window.film.ready);
 const total = await page.evaluate(() => window.film.frames);
