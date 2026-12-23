@@ -1,8 +1,11 @@
 import * as THREE from "three";
-import "@fontsource-variable/schibsted-grotesk";
 import { room } from "../src/three/engine";
 import { cast, Mover, Panel, Shadow, Slab, type Crop, type Pose } from "../src/three/parts";
-import { logo } from "../src/three/logo";
+import { planet } from "./space";
+import clouds from "./space/clouds.jpg";
+import gaps from "./space/ring.png";
+import stars from "./space/sky.jpg";
+import inter from "./space/inter-600.woff2?url";
 import { BEAT, START, clamp, inOut, mix, out, poses, swift, track } from "./time";
 import { score } from "./score";
 
@@ -48,62 +51,18 @@ const stage = () => {
   return s;
 };
 
-/* ---- Words ---- */
-
-type Words = { text: string; size?: number; y?: number; color?: string; from: number; step?: number; x?: number; align?: "center" | "left" };
-/** A sentence, one word to a half beat, each rising into place. The whole line keeps moving very slightly. */
-function say(t: number, { text, size = 178, y = H / 2, color = INK, from, step = BEAT / 2, x = W / 2, align = "center" }: Words) {
-  if (t < from) return;
-  ctx.save();
-  ctx.font = `640 ${size}px "Schibsted Grotesk Variable"`;
-  ctx.letterSpacing = `${-0.04 * size}px`;
-  ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = color;
-  const grow = 1 + 0.012 * (t - from);
-  ctx.translate(x, y);
-  ctx.scale(grow, grow);
-  const lines = text.split("\n"), lead = size * 1.0;
-  let n = 0;
-  lines.forEach((line, i) => {
-    const words = line.split(" "), space = ctx.measureText(" ").width;
-    const wide = words.map((w) => ctx.measureText(w).width);
-    let left = align === "left" ? 0 : -(wide.reduce((a, b) => a + b, 0) + space * (words.length - 1)) / 2;
-    const base = (i - (lines.length - 1) / 2) * lead + size * 0.34;
-    words.forEach((w, k) => {
-      const age = t - from - n++ * step;
-      if (age >= 0) {
-        const p = out(age / 0.75);
-        ctx.globalAlpha = clamp((age + 0.03) / 0.16);
-        ctx.filter = p < 0.97 ? `blur(${((1 - p) * 9).toFixed(1)}px)` : "none";
-        ctx.fillText(w, left, base + (1 - p) * size * 0.42);
-      }
-      left += wide[k] + space;
-    });
-  });
-  ctx.restore();
-}
-
-/** The line before, on its way up and out while the next picture arrives over it. */
-function leave(t: number, words: Omit<Words, "from">) {
-  if (t > 0.6) return;
-  const p = t / 0.6;
-  ctx.save();
-  ctx.translate(0, -p * p * 620);
-  ctx.globalAlpha = 1;
-  say(4 + t * 0.2, { ...words, from: 2 });
-  ctx.restore();
-}
-/** How far below the screen an arriving picture still is. */
-const rise = (t: number) => (1 - out(t / 1.15)) * -1150;
+/** How far below its place an arriving picture still is. It is on screen from the first frame, so no cut lands on an empty field. */
+const rise = (t: number) => (1 - out((Math.max(t, 0) + 0.12) / 1.2)) * -900;
 
 /* ---- Photographs ---- */
 
 const files = import.meta.glob<string>("./sky/*.jpg", { eager: true, query: "?url", import: "default" });
 const sky: Record<string, HTMLImageElement> = {};
-/** A photograph across the whole frame, moving in very slowly. A little darker, so white words hold. */
-function photo(name: string, t: number, shade = 0.2) {
+/** A photograph across the whole frame, moving in very slowly. */
+function photo(name: string, t: number, shade = 0) {
   const img = sky[name], w = W * (1.02 + t * 0.045), h = w * (H / W);
   ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+  if (!shade) return;
   ctx.fillStyle = `rgba(8,10,20,${shade})`;
   ctx.fillRect(0, 0, W, H);
 }
@@ -197,7 +156,7 @@ async function buildFoundry() {
 /* ---- Themes ---- */
 
 const fan = stage();
-const looks = [["dracula", "#bd93f9"], ["gruvbox-dark", "#fabd2f"], ["nord", "#88c0d0"], ["catppuccin-mocha", "#f5c2e7"], ["tokyo-night", "#7aa2f7"], ["demesne-light", "#c9d4f5"]] as const;
+const looks = [["dracula", "#bd93f9"], ["gruvbox-dark", "#fabd2f"], ["nord", "#88c0d0"], ["catppuccin-mocha", "#f5c2e7"], ["tokyo-night", "#7aa2f7"], ["demesne-light", "#c9d4f5"], ["demesne", "#0a0e18"]] as const;
 const hand = new THREE.Group();
 const cards: Slab[] = [];
 const cardShadows: { i: number; j: number; shadow: Shadow }[] = [];
@@ -216,7 +175,24 @@ async function buildThemes() {
 /* ---- The mark ---- */
 
 const end = stage();
-let mark: THREE.Group;
+const PAPER = "#eef3fb";
+let world: ReturnType<typeof planet>;
+let night: HTMLImageElement;
+let shade: HTMLCanvasElement | undefined;
+/** A soft dark oval, drawn once, that keeps the stars off the mark. */
+function veil() {
+  if (shade) return shade;
+  shade = document.createElement("canvas");
+  shade.width = W / 4;
+  shade.height = H / 4;
+  const c = shade.getContext("2d")!, g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  for (let i = 0; i <= 12; i++) g.addColorStop(i / 12, `rgba(4,6,11,${(0.66 * Math.exp(-Math.pow((i / 12) * 1.9, 2))).toFixed(3)})`);
+  c.translate(W / 8, H / 8);
+  c.scale(W / 5, H / 4.2);
+  c.fillStyle = g;
+  c.fillRect(-1, -1, 2, 2);
+  return shade;
+}
 
 /* ---- The cut ---- */
 
@@ -230,7 +206,6 @@ export const shots: Shot[] = [
     from: START, to: 4, field: () => INK,
     draw(t) {
       cut(t, ["mars-blue", "mars-dunes", "neptune", "venus", "mars-violet", "spot", "titan", "saturn"]);
-      say(t, { text: "What do you want to make?", from: BEAT, step: BEAT, size: 126, color: "#ffffff" });
     },
   },
   {
@@ -250,11 +225,9 @@ export const shots: Shot[] = [
       gl();
     },
   },
-  { from: 12, to: 16, field: () => "#ffc21a", draw: (t) => say(t, { text: "It asks\nbefore it edits.", from: 0, step: BEAT / 2 }) },
   {
-    from: 16, to: 24, field: () => "#ffc21a",
+    from: 12, to: 20, field: () => "#ffc21a",
     async draw(t) {
-      leave(t, { text: "It asks\nbefore it edits." });
       await playTape(8.47 + Math.max(0, t - 0.4) * 1.15);
       parts.ask.apply(0);
       parts.site.apply(track(t, [[0, 0], [3.75, 50, 0.9]]));
@@ -265,11 +238,9 @@ export const shots: Shot[] = [
       gl();
     },
   },
-  { from: 24, to: 28, field: () => "#c9b5ff", draw: (t) => say(t, { text: "Then it checks\nits own work.", from: 0, step: BEAT / 2 }) },
   {
-    from: 28, to: 36, field: () => "#c9b5ff",
+    from: 20, to: 28, field: () => "#c9b5ff",
     async draw(t) {
-      leave(t, { text: "Then it checks\nits own work." });
       await playTape(13.05 + t);
       parts.ask.apply(0);
       parts.edit.apply(0);
@@ -282,16 +253,8 @@ export const shots: Shot[] = [
     },
   },
   {
-    from: 36, to: 40, field: () => INK,
+    from: 28, to: 40, field: (t) => step(t, [[0, "#5bd88f"], [4, "#8badff"], [6.5, "#ffc21a"], [9, "#5bd88f"]]),
     draw(t) {
-      cut(t, ["mars-dunes", "spot", "jupiter"]);
-      say(t, { text: "Three jobs\nat once.", from: 0, step: BEAT / 2, size: 210, color: "#ffffff" });
-    },
-  },
-  {
-    from: 40, to: 52, field: (t) => step(t, [[0, "#5bd88f"], [4, "#8badff"], [6.5, "#ffc21a"], [9, "#5bd88f"]]),
-    draw(t) {
-      leave(t, { text: "Three jobs\nat once.", size: 210, color: "#ffffff" });
       const open = inOut((t - 0.1) / 1.5), S = 1320, slow = t * 0.012;
       const keys: [number, number][] = [[4, 1], [6.5, 2], [9, 3]];
       racks.forEach(({ slab, mover }, i) => {
@@ -317,11 +280,9 @@ export const shots: Shot[] = [
       gl();
     },
   },
-  { from: 52, to: 56, field: () => "#ff8272", draw: (t) => say(t, { text: "See it\nbefore it’s built.", from: 0, step: BEAT / 2 }) },
   {
-    from: 56, to: 62, field: (t) => step(t, [[0, "#ff8272"], [2, "#a3dcc6"], [4, "#ffcf5c"]]),
+    from: 40, to: 46, field: (t) => step(t, [[0, "#ff8272"], [2, "#a3dcc6"], [4, "#ffcf5c"]]),
     draw(t) {
-      leave(t, { text: "See it\nbefore it’s built." });
       const S = 1500;
       sheets.forEach(({ slab, mover, on }, i) => {
         const place = (pick: number): Pose => {
@@ -331,7 +292,7 @@ export const shots: Shot[] = [
             : { x: side * S * 0.36, y: side * 24, z: -S * 0.08, rx: 0.1, ry: -0.3 - side * 0.12, rz: -side * 0.1, w: S * 0.42 };
         };
         const start: Pose = { x: 0, y: -1250 - i * 160, z: 0, rx: 0.5, ry: -0.2, rz: 0.1, w: S * 0.45 };
-        const p = poses(t, [[-1, start, 0.1], [i * 0.09 - 0.05, place(0), 1.0, out], [at(2) - 0.24, place(1), 0.75], [at(4) - 0.24, place(2), 0.75]], swift);
+        const p = poses(t, [[-1, start, 0.1], [i * 0.07 - 0.26, place(0), 1.1, out], [at(2) - 0.24, place(1), 0.75], [at(4) - 0.24, place(2), 0.75]], swift);
         mover.put({ ...p, ry: p.ry + t * 0.03, w: p.w * (1 + t * 0.008) });
         slab.sheen.material.opacity = 0.35;
         cast(slab, S * 0.4, 0.34);
@@ -342,13 +303,15 @@ export const shots: Shot[] = [
     },
   },
   {
-    from: 62, to: 68, field: (t) => looks[Math.min(5, Math.floor(t / BEAT + 1e-6))][1],
+    from: 46, to: 54, field: (t) => looks[Math.min(looks.length - 1, Math.floor(t / BEAT + 1e-6))][1],
     draw(t) {
       const n = cards.length, now = Math.min(n - 1, Math.floor(t / BEAT + 1e-6)), since = t - now * BEAT;
       const S = 1330;
-      hand.position.set(60, 30, 0);
-      hand.rotation.set(0.1, 0.27 - t * 0.03, 0.012);
-      hand.scale.setScalar((S / 1000) * (1 + t * 0.008));
+      /* The last theme is Milky Way. The camera goes on into its dark, and comes out in space. */
+      const into = inOut((t - at(6.35)) / at(2.1));
+      hand.position.set(mix(60, 420, into), mix(30, 330, into), 0);
+      hand.rotation.set(mix(0.1, 0, into), mix(0.27 - t * 0.03, 0, into), mix(0.012, 0, into));
+      hand.scale.setScalar((S / 1000) * (1 + t * 0.008) * mix(1, 3.4, into * into));
       const open = out(t / 0.9), order = (i: number, pick: number) => (i - pick + n) % n;
       const p = now === 0 ? 1 : out(since / 0.5);
       cards.forEach((c, i) => {
@@ -366,46 +329,59 @@ export const shots: Shot[] = [
       }
       renderer.render(fan, camera);
       gl();
+      ctx.fillStyle = `rgba(4,6,11,${clamp(into * into * 1.05)})`;
+      ctx.fillRect(0, 0, W, H);
     },
   },
   {
-    from: 68, to: 72, field: () => "#0a4f37",
+    from: 54, to: 66, field: () => "#04060b",
     draw(t) {
-      say(t, { text: "Your machine.", from: 0, step: BEAT / 2, y: H / 2 - 92, color: "#ffffff" });
-      say(t, { text: "Your model.", from: at(2), step: BEAT / 2, y: H / 2 + 92, color: "#ffc21a" });
-    },
-  },
-  {
-    from: 72, to: 84, field: () => "#2340e8",
-    draw(t) {
-      /* The mark turns in, then moves over for the name. */
-      const turn = out(t / 1.7), aside = inOut((t - at(2.4)) / 0.9), s = mix(8.4, 4.35, aside);
-      const m = mark.userData as { place: (x: number, y: number, s: number, rx: number, ry: number) => void };
-      m.place(mix(0, -562, aside), mix(10, 24, aside), s * mix(0.8, 1, turn), mix(0.5, 0.1, turn), mix(-2.6, -0.42, turn) + t * 0.022);
+      /* The stars, darker in the middle where the mark will stand. */
+      const w = W * (1.16 - 0.10 * out(t / 7)), h = w * (H / W);
+      ctx.globalAlpha = 0.95 * clamp((t + 0.25) / 0.7);
+      ctx.drawImage(night, (W - w) / 2 - t * 5, (H - h) / 2, w, h);
+      ctx.globalAlpha = 1;
+      const settle = inOut((t - 0.5) / 1.9);
+      ctx.fillStyle = `rgba(4,6,11,${mix(0.12, 0.42, settle)})`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(veil(), 0, 0, W, H);
+      /* The d: its bowl is drawn round, then the stem comes down beside it. Same numbers as Logo.tsx, 7.5 times the size. */
+      const S = 7.5, X = 502, Y = 40, bowl = inOut((t - 1.45) / 1.0), stem = inOut((t - 1.75) / 0.85);
+      ctx.save();
+      ctx.translate(X, Y);
+      ctx.scale(S, S);
+      ctx.strokeStyle = PAPER;
+      ctx.lineWidth = 9;
+      if (bowl > 0) {
+        ctx.beginPath();
+        ctx.arc(43, 59, 15, 0, -Math.PI * 2 * bowl, true);
+        ctx.stroke();
+      }
+      if (stem > 0) {
+        ctx.lineCap = "round";
+        ctx.globalAlpha = clamp((t - 1.75) / 0.1);
+        ctx.beginPath();
+        ctx.moveTo(58, 24);
+        ctx.lineTo(58, 24 + 50 * stem);
+        ctx.stroke();
+      }
+      ctx.restore();
+      /* The planet fills the frame, then falls away along a curve until it is the full stop. */
+      const stop = [1102 - W / 2, H / 2 - 539], bend = Math.sin(Math.PI * settle);
+      const r = Math.exp(mix(Math.log(372 + t * 14), Math.log(54), settle));
+      world.place(mix(40, stop[0], settle) + bend * 330, mix(-20, stop[1], settle) - bend * 40, r, mix(0.16, 0.30, settle), mix(0.42, 0.35, settle), 0.30 + t * 0.012 + settle * 0.10);
       renderer.render(end, camera);
       gl();
-      const name = t - at(3.4);
+      const name = t - 2.55;
       if (name > 0) {
-        const p = out(name / 0.9);
+        const p = out(name / 1.1);
         ctx.save();
-        ctx.beginPath();
-        ctx.rect(592, 0, W, H);
-        ctx.clip();
-        ctx.globalAlpha = clamp(name / 0.2);
-        ctx.font = `640 250px "Schibsted Grotesk Variable"`;
-        ctx.letterSpacing = "-10px";
-        ctx.fillStyle = "#fff";
-        ctx.fillText("Demesne", 630 - (1 - p) * 180, 614);
-        ctx.restore();
-      }
-      if (t > at(5)) {
-        ctx.save();
-        ctx.globalAlpha = 0.86 * out((t - at(5)) / 0.8);
-        ctx.font = `500 40px "Schibsted Grotesk Variable"`;
-        ctx.letterSpacing = "-0.4px";
+        ctx.globalAlpha = clamp(name / 0.45);
+        ctx.font = '600 104px "Film Inter"';
+        ctx.letterSpacing = "-3.6px";
         ctx.textAlign = "center";
-        ctx.fillStyle = "#fff";
-        ctx.fillText("A coding agent for macOS and Linux. Free and open source.", W / 2, 770);
+        ctx.fillStyle = PAPER;
+        ctx.fillText("Demesne", W / 2 - 1.8, 860 + (1 - p) * 26);
         ctx.restore();
       }
     },
@@ -422,14 +398,12 @@ async function frame(n: number) {
 }
 
 async function ready() {
-  await document.fonts.load('640 178px "Schibsted Grotesk Variable"');
-  await document.fonts.load('500 40px "Schibsted Grotesk Variable"');
+  document.fonts.add(await new FontFace("Film Inter", `url(${inter})`, { weight: "600" }).load());
   await Promise.all(Object.entries(files).map(async ([f, url]) => (sky[f.slice(6, -4)] = await load(url))));
   await Promise.all([buildThreads(), buildFoundry(), buildThemes()]);
-  const made = await logo({} as never, {} as never);
-  mark = made.group;
-  mark.userData.place = (x: number, y: number, s: number, rx: number, ry: number) => made.pose(x, y, s, rx, ry);
-  end.add(mark);
+  night = await load(stars);
+  world = planet(finish(new THREE.Texture(await load(clouds))), finish(new THREE.Texture(await load(gaps))));
+  end.add(world.group);
 }
 
 declare global {
